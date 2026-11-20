@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { PASSWORD, login } from './support/session';
+import { PASSWORD, isStaffLanding, login } from './support/session';
 
 /** Senha escolhida pelo administrador na troca obrigatória do primeiro acesso. */
 const NEW_PASSWORD = `${PASSWORD}-Nova`;
@@ -13,7 +13,7 @@ test('a administração da plataforma troca a senha inicial e vê o estado do si
   // local repetida): a senha já foi trocada numa execução anterior.
   const alert = page.getByRole('alert');
   await Promise.race([
-    page.waitForURL(/\/(change-password|home)/),
+    page.waitForURL((url) => url.pathname === '/change-password' || isStaffLanding(url)),
     alert.waitFor({ state: 'visible' }),
   ]);
   if (await alert.isVisible()) {
@@ -26,7 +26,7 @@ test('a administração da plataforma troca a senha inicial e vê o estado do si
     await page.getByLabel('Confirmar nova senha').fill(NEW_PASSWORD);
     await page.locator('form button[type="submit"]').click();
   }
-  await expect(page).toHaveURL(/\/home$/);
+  await page.waitForURL(isStaffLanding);
 
   await page
     .getByRole('navigation')

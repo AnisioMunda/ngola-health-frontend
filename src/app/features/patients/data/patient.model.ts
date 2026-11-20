@@ -12,15 +12,16 @@ export interface PatientSummary {
   age: number;
   gender: Gender;
   nationalId: string | null;
+  healthCardNumber: string | null;
   phone: string | null;
+  province: string | null;
+  bloodType: string | null;
   active: boolean;
 }
 
 export interface Patient extends PatientSummary {
-  healthCardNumber: string | null;
   email: string | null;
   address: string | null;
-  province: string | null;
   municipality: string | null;
   emergencyContactName: string | null;
   emergencyContactPhone: string | null;

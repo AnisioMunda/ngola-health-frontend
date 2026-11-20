@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { login } from './support/session';
+import { isStaffLanding, login } from './support/session';
 
 test.describe('Portal do paciente', () => {
   test('o doente entra no portal e vê as suas áreas', async ({ page }) => {
@@ -22,7 +22,7 @@ test.describe('Portal do paciente', () => {
 
   test('o pessoal não entra no portal', async ({ page }) => {
     await login(page, 'recepcao.demo');
-    await expect(page).toHaveURL(/\/home$/);
+    await page.waitForURL(isStaffLanding);
     await page.goto('/portal');
     await expect(page).not.toHaveURL(/\/portal/);
   });

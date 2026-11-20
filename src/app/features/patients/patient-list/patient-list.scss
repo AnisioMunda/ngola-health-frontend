@@ -1,0 +1,207 @@
+/* Caixa de pesquisa: lupa à esquerda e indicador de carregamento à direita. */
+.search-box {
+  position: relative;
+  display: block;
+
+  input {
+    width: 100%;
+    padding-left: 2.3rem;
+    padding-right: 2.3rem;
+  }
+}
+
+.search-icon {
+  position: absolute;
+  top: 50%;
+  left: 0.75rem;
+  width: 1.05rem;
+  height: 1.05rem;
+  color: #8a979b;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-width: 1.7;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.search-spinner {
+  position: absolute;
+  top: 50%;
+  right: 0.8rem;
+  width: 0.95rem;
+  height: 0.95rem;
+  margin-top: -0.475rem;
+  border: 2px solid #d8e6e2;
+  border-top-color: var(--card-accent);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.record {
+  padding: 0.15rem 0.45rem;
+  color: #40545b;
+  background: #f1f5f4;
+  border-radius: 0.4rem;
+  font-size: 0.78rem;
+}
+
+/* Título com o total ao lado. */
+.title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.total-badge {
+  padding: 0.2rem 0.6rem;
+  color: #0e6f62;
+  background: #e7f5f1;
+  border-radius: 99px;
+  font-size: 0.74rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Linhas: a linha inteira abre a ficha. */
+.patients tbody tr.clickable {
+  cursor: pointer;
+}
+
+.patient-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 14rem;
+}
+
+/* Avatar com as iniciais; cor suave conforme o género. */
+.avatar {
+  display: grid;
+  width: 2.3rem;
+  height: 2.3rem;
+  flex: 0 0 auto;
+  place-items: center;
+  color: #2f6aa8;
+  background: #e8f1fb;
+  border-radius: 50%;
+  font-size: 0.76rem;
+  font-weight: 750;
+  letter-spacing: 0.02em;
+
+  &--female {
+    color: #a3456b;
+    background: #fbeaf1;
+  }
+}
+
+.patient-text {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.patient-name {
+  color: var(--card-text);
+  font-weight: 650;
+  text-decoration: none;
+
+  &:hover {
+    color: #087264;
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--card-accent);
+    outline-offset: 2px;
+    border-radius: 0.2rem;
+  }
+}
+
+.age-gender {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+  white-space: nowrap;
+}
+
+.gender-badge {
+  padding: 0.05rem 0.5rem;
+  color: #2f6aa8;
+  background: #e8f1fb;
+  border-radius: 99px;
+  font-size: 0.7rem;
+  font-weight: 650;
+
+  &--female {
+    color: #a3456b;
+    background: #fbeaf1;
+  }
+}
+
+.blood-badge {
+  display: inline-block;
+  min-width: 2.3rem;
+  padding: 0.12rem 0.45rem;
+  color: #b23a3a;
+  background: #fdeeee;
+  border: 1px solid #f6d6d6;
+  border-radius: 0.4rem;
+  font-size: 0.74rem;
+  font-weight: 750;
+}
+
+/* Botão só com ícone (editar). */
+.btn-icon {
+  width: 2rem;
+  padding: 0;
+}
+
+/* Lista vazia: ilustração, mensagem e acção. */
+.empty-state {
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  padding: 2.5rem 1.5rem;
+  text-align: center;
+
+  /* Só a ilustração (o ícone do botão mantém o tamanho dos botões). */
+  > svg {
+    width: 3rem;
+    height: 3rem;
+    margin-bottom: 0.25rem;
+    color: #b7c4c2;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-width: 2;
+  }
+
+  p {
+    margin: 0;
+    color: var(--card-text);
+  }
+
+  .muted {
+    color: var(--card-muted);
+    font-size: 0.82rem;
+  }
+
+  .btn {
+    margin-top: 0.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .search-spinner {
+    animation-duration: 2s;
+  }
+}

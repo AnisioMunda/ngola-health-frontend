@@ -1,36 +1,54 @@
 <section class="page">
   <header class="page-header">
     <div>
-      <h1>Pacientes</h1>
+      <div class="title-row">
+        <h1>Pacientes</h1>
+        @if (result(); as page) {
+          <span class="total-badge">{{ page | pageTotal }} {{ totalLabel() }}</span>
+        }
+      </div>
       <p class="muted">Pesquise por nome, número de processo, BI, cartão de saúde ou telefone.</p>
     </div>
     @if (canWrite()) {
-      <a class="btn btn-primary" routerLink="new">Registar paciente</a>
+      <a class="btn btn-primary" routerLink="new">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" /></svg>
+        Registar paciente
+      </a>
     }
   </header>
 
-  <form class="filters card" role="search" (ngSubmit)="applyFilters()">
+  <form class="filters card" role="search" (ngSubmit)="searchNow()">
     <label class="field grow">
       <span>Pesquisar</span>
-      <input
-        type="search"
-        name="search"
-        [(ngModel)]="searchTerm"
-        placeholder="Ex.: Ana Silva, 000123, 923…"
-        autofocus
-      />
+      <span class="search-box">
+        <svg class="search-icon" viewBox="0 0 20 20" aria-hidden="true">
+          <circle cx="9" cy="9" r="5.5" />
+          <path d="m13 13 3.5 3.5" />
+        </svg>
+        <input
+          type="search"
+          name="search"
+          autocomplete="off"
+          [(ngModel)]="searchTerm"
+          (ngModelChange)="onSearchChange()"
+          placeholder="Nome, processo, BI, cartão de saúde ou telefone"
+          autofocus
+        />
+        @if (loading() && result()) {
+          <span class="search-spinner" aria-hidden="true"></span>
+        }
+      </span>
     </label>
     @if (isAdmin()) {
       <label class="field">
         <span>Estado</span>
-        <select name="status" [(ngModel)]="status" (ngModelChange)="applyFilters()">
+        <select name="status" [(ngModel)]="status" (ngModelChange)="searchNow()">
           <option value="active">Activos</option>
           <option value="inactive">Inactivos</option>
           <option value="all">Todos</option>
         </select>
       </label>
     }
-    <button class="btn btn-secondary" type="submit">Pesquisar</button>
   </form>
 
   @if (error(); as message) {
@@ -45,76 +63,118 @@
       <p class="empty" role="status">A carregar pacientes…</p>
     } @else if (result(); as page) {
       @if (page.content.length === 0) {
-        <p class="empty">
-          Nenhum paciente encontrado.
-          @if (canWrite()) {
-            <a routerLink="new">Registar um novo paciente</a>
+        <div class="empty-state">
+          <svg viewBox="0 0 48 48" aria-hidden="true">
+            <circle cx="24" cy="18" r="8" />
+            <path d="M8 42c0-8.8 7.2-16 16-16s16 7.2 16 16" />
+          </svg>
+          @if (lastSearch()) {
+            <p>
+              Não foram encontrados pacientes para <strong>«{{ lastSearch() }}»</strong>.
+            </p>
+            <p class="muted">Confirme a grafia ou pesquise pelo número de processo ou BI.</p>
+          } @else {
+            <p>Ainda não existem pacientes registados.</p>
           }
-        </p>
+          @if (canWrite()) {
+            <a class="btn btn-primary" routerLink="new">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" /></svg>
+              {{ lastSearch() ? 'Registar novo paciente' : 'Registar o primeiro paciente' }}
+            </a>
+          }
+        </div>
       } @else {
         <div class="table-scroll">
-          <table class="table">
+          <table class="table patients">
+            <caption class="visually-hidden">
+              Pacientes
+            </caption>
             <thead>
               <tr>
-                <th scope="col">Processo</th>
-                <th scope="col">Nome</th>
-                <th scope="col">Nascimento</th>
-                <th scope="col">BI</th>
-                <th scope="col">Telefone</th>
+                <th scope="col">Paciente</th>
+                <th scope="col">Idade / género</th>
+                <th scope="col">BI / NIF</th>
+                <th scope="col">Contacto</th>
+                <th scope="col" class="num">Grupo sang.</th>
+                <th scope="col">Província</th>
                 <th scope="col"><span class="visually-hidden">Acções</span></th>
               </tr>
             </thead>
             <tbody>
               @for (p of page.content; track p.id) {
-                <tr [class.inactive]="!p.active">
+                <tr class="clickable" [class.inactive]="!p.active" (click)="open(p.id, $event)">
                   <td>
-                    <code>{{ p.recordNumber }}</code>
-                  </td>
-                  <td>
-                    <strong>{{ p.fullName }}</strong>
-                    <span class="subtext">
-                      {{ genderLabels[p.gender] }} · {{ p.age }} anos
-                      @if (!p.active) {
-                        · Inactivo
-                      }
+                    <span class="patient-cell">
+                      <span
+                        class="avatar"
+                        [class.avatar--female]="p.gender === 'FEMALE'"
+                        aria-hidden="true"
+                        >{{ initials(p.fullName) }}</span
+                      >
+                      <span class="patient-text">
+                        <a class="patient-name" [routerLink]="p.id">{{ p.fullName }}</a>
+                        <span class="subtext">
+                          Processo <code class="record">{{ p.recordNumber }}</code>
+                          @if (p.healthCardNumber) {
+                            · Cartão {{ p.healthCardNumber }}
+                          }
+                          @if (!p.active) {
+                            · <span class="badge">Inactivo</span>
+                          }
+                        </span>
+                      </span>
                     </span>
                   </td>
-                  <td>{{ p.birthDate | date: 'dd/MM/yyyy' }}</td>
+                  <td>
+                    <span class="age-gender">
+                      <span>{{ p.age }} anos</span>
+                      <span
+                        class="gender-badge"
+                        [class.gender-badge--female]="p.gender === 'FEMALE'"
+                        >{{ genderLabels[p.gender] }}</span
+                      >
+                    </span>
+                  </td>
                   <td>{{ p.nationalId ?? '—' }}</td>
                   <td>{{ p.phone ?? '—' }}</td>
+                  <td class="num">
+                    @if (p.bloodType) {
+                      <span class="blood-badge">{{ p.bloodType }}</span>
+                    } @else {
+                      <span class="muted">—</span>
+                    }
+                  </td>
+                  <td>{{ p.province ?? '—' }}</td>
                   <td class="actions">
-                    <a class="btn btn-small btn-secondary" [routerLink]="p.id">Abrir ficha</a>
+                    @if (canWrite()) {
+                      <a
+                        class="btn btn-small btn-secondary btn-icon"
+                        [routerLink]="[p.id, 'edit']"
+                        title="Editar ficha"
+                        [attr.aria-label]="'Editar ficha de ' + p.fullName"
+                      >
+                        <svg viewBox="0 0 20 20" aria-hidden="true">
+                          <path d="M13.6 3.6a1.6 1.6 0 0 1 2.3 2.3L7 14.8l-3.2.8.8-3.2 9-8.8Z" />
+                        </svg>
+                      </a>
+                    }
+                    <a class="btn btn-small btn-secondary" [routerLink]="p.id">
+                      Abrir ficha
+                      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 5 5 5-5 5" /></svg>
+                    </a>
                   </td>
                 </tr>
               }
             </tbody>
           </table>
         </div>
-        @if (page.totalPages > 1) {
-          <nav class="pagination" aria-label="Paginação">
-            <button
-              class="btn btn-small btn-secondary"
-              type="button"
-              [disabled]="page.page === 0 || loading()"
-              (click)="goToPage(page.page - 1)"
-            >
-              Anterior
-            </button>
-            <span
-              >Página {{ page.page + 1 }} de {{ page.totalPages
-              }}{{ page.totalCapped ? '+' : '' }}</span
-            >
-            <button
-              class="btn btn-small btn-secondary"
-              type="button"
-              [disabled]="page.page + 1 >= page.totalPages || loading()"
-              (click)="goToPage(page.page + 1)"
-            >
-              Seguinte
-            </button>
-          </nav>
-        }
-        <p class="muted total">{{ page | pageTotal }} paciente(s).</p>
+        <app-table-pager
+          [page]="page"
+          itemLabel="paciente(s)"
+          [loading]="loading()"
+          (pageChange)="goToPage($event)"
+          (pageSizeChange)="setPageSize($event)"
+        />
       }
     }
   </div>

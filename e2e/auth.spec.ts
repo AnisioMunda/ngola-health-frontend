@@ -11,7 +11,9 @@ test.describe('Sessão e acessos', () => {
 
   test('entrar, ver as áreas do perfil e sair', async ({ page }) => {
     await loginAsStaff(page, 'recepcao.demo');
-    await expect(page.getByRole('heading', { name: 'Olá, Celeste Recepção' })).toBeVisible();
+    // A recepção abre directamente no primeiro módulo do perfil.
+    await expect(page).toHaveURL(/\/patients$/);
+    await expect(page.getByText('Celeste Recepção', { exact: true })).toBeVisible();
     const nav = page.getByRole('navigation').first();
     await expect(nav.getByRole('link', { name: 'Pacientes' })).toBeVisible();
     // A recepção não vê auditoria nem administração.
@@ -27,7 +29,8 @@ test.describe('Sessão e acessos', () => {
   test('um perfil sem acesso é devolvido ao início', async ({ page }) => {
     await loginAsStaff(page, 'recepcao.demo');
     await page.goto('/audit');
-    await expect(page).toHaveURL(/\/home$/);
+    // Volta ao início, que abre o primeiro módulo do perfil.
+    await expect(page).toHaveURL(/\/patients$/);
   });
 
   test('página protegida sem sessão leva ao login e volta depois de entrar', async ({ page }) => {

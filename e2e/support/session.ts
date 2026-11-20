@@ -14,9 +14,20 @@ export async function login(page: Page, username: string, password = PASSWORD): 
   await page.getByRole('button', { name: 'Entrar' }).click();
 }
 
+/**
+ * Depois do login, o pessoal vai para o primeiro módulo do seu perfil (a página /home só
+ * reencaminha). Qualquer página da aplicação que não seja login, troca de senha, /home ou portal.
+ */
+export function isStaffLanding(url: URL): boolean {
+  return (
+    !['/login', '/change-password', '/home'].includes(url.pathname) &&
+    !url.pathname.startsWith('/portal')
+  );
+}
+
 export async function loginAsStaff(page: Page, username: string): Promise<void> {
   await login(page, username);
-  await expect(page).toHaveURL(/\/home$/);
+  await page.waitForURL(isStaffLanding);
 }
 
 /** Cliente da API com o token de um utilizador, para preparar cenários. */
