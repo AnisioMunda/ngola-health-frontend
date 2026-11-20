@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -12,10 +13,12 @@ import { Router, RouterLink } from '@angular/router';
 
 import { AuthService } from '../../../core/auth/auth.service';
 import { toApiError } from '../../../core/http/api-error';
+import { DoctorPicker } from '../../../shared/doctor-picker/doctor-picker';
 import { PatientPicker } from '../../../shared/patient-picker/patient-picker';
+import { PickedCard } from '../../../shared/picked-card/picked-card';
 import { Doctor } from '../../episodes/data/episode.model';
 import { EpisodeService } from '../../episodes/data/episode.service';
-import { PatientSummary } from '../../patients/data/patient.model';
+import { GENDER_LABELS, PatientSummary } from '../../patients/data/patient.model';
 import { AppointmentType, TYPE_LABELS, hhmm, isoDate } from '../data/scheduling.model';
 import { SchedulingService } from '../data/scheduling.service';
 import { SlotPicker } from '../slot-picker/slot-picker';
@@ -23,108 +26,9 @@ import { SlotPicker } from '../slot-picker/slot-picker';
 /** Nova marcação: paciente, médico, dia e vaga livre (/scheduling/new?date=…&doctorId=…). */
 @Component({
   selector: 'app-appointment-form',
-  imports: [FormsModule, RouterLink, PatientPicker, SlotPicker],
-  template: `
-    <section class="page">
-      <header class="page-header">
-        <div>
-          <a class="btn-link back" routerLink="..">← Agenda</a>
-          <h1>Nova marcação</h1>
-        </div>
-      </header>
-
-      <div class="card">
-        <h2>Paciente</h2>
-        @if (patient(); as p) {
-          <p>
-            <strong>{{ p.fullName }}</strong> · processo <code>{{ p.recordNumber }}</code>
-            {{ p.phone ? '· ' + p.phone : '' }}
-            <button class="btn-link" type="button" (click)="patient.set(null)">Trocar</button>
-          </p>
-        } @else {
-          <app-patient-picker (picked)="patient.set($event)" />
-        }
-      </div>
-
-      <div class="card">
-        <h2>Médico e vaga</h2>
-        <div class="grid">
-          <label class="field">
-            <span>Médico</span>
-            <select name="doctor" [ngModel]="doctor()" (ngModelChange)="doctor.set($event)">
-              <option value="">Seleccione…</option>
-              @for (d of doctors(); track d.id) {
-                <option [value]="d.id">
-                  {{ d.fullName }}{{ d.specialty ? ' — ' + d.specialty : '' }}
-                </option>
-              }
-            </select>
-          </label>
-          <label class="field">
-            <span>Data</span>
-            <input
-              type="date"
-              name="day"
-              [min]="today"
-              [ngModel]="day()"
-              (ngModelChange)="day.set($event)"
-            />
-          </label>
-        </div>
-        <app-slot-picker [doctorId]="doctor() || null" [date]="day() || null" [(selected)]="slot" />
-      </div>
-
-      <div class="card">
-        <div class="grid">
-          <label class="field">
-            <span>Tipo</span>
-            <select name="type" [(ngModel)]="type">
-              @for (t of typeKeys; track t) {
-                <option [value]="t">{{ types[t] }}</option>
-              }
-            </select>
-          </label>
-          <label class="field span-2">
-            <span>Motivo</span>
-            <input
-              name="reason"
-              [(ngModel)]="reason"
-              maxlength="300"
-              placeholder="Ex.: dor lombar, controlo da tensão"
-            />
-          </label>
-          <label class="field span-2">
-            <span>Observações (opcional)</span>
-            <textarea name="notes" [(ngModel)]="notes" rows="2" maxlength="1000"></textarea>
-          </label>
-        </div>
-      </div>
-
-      @if (error(); as message) {
-        <div class="alert alert-error" role="alert">{{ message }}</div>
-      }
-      <div class="form-actions">
-        <a class="btn btn-secondary" routerLink="..">Cancelar</a>
-        <button
-          class="btn btn-primary"
-          type="button"
-          [disabled]="!ready() || saving()"
-          (click)="submit()"
-        >
-          {{ saving() ? 'A marcar…' : slot() ? 'Marcar às ' + hhmm(slot()) : 'Marcar' }}
-        </button>
-      </div>
-    </section>
-  `,
-  styles: `
-    .card + .card {
-      margin-top: var(--space-4);
-    }
-    h2 {
-      font-size: 1rem;
-      margin: 0 0 var(--space-3);
-    }
-  `,
+  imports: [FormsModule, RouterLink, DatePipe, PatientPicker, DoctorPicker, PickedCard, SlotPicker],
+  templateUrl: './appointment-form.html',
+  styleUrl: './appointment-form.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AppointmentForm implements OnInit {
@@ -150,6 +54,19 @@ export class AppointmentForm implements OnInit {
   protected type: AppointmentType = 'CONSULTATION';
   protected reason = '';
   protected notes = '';
+
+  protected readonly genders = GENDER_LABELS;
+  protected readonly selectedDoctor = computed(
+    () => this.doctors().find((d) => d.id === this.doctor()) ?? null,
+  );
+
+  /** "Ana Maria Silva" → "AS". */
+  protected initials(name: string): string {
+    const parts = name.trim().split(/\s+/);
+    return (
+      (parts[0]?.[0] ?? '') + (parts.length > 1 ? parts[parts.length - 1][0] : '')
+    ).toUpperCase();
+  }
 
   protected readonly ready = computed(
     () => !!this.patient() && !!this.doctor() && !!this.day() && !!this.slot(),

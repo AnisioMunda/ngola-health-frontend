@@ -1,0 +1,221 @@
+<section class="page booking">
+  <a class="btn btn-small btn-secondary back-btn" routerLink="..">
+    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12 5-5 5 5 5" /></svg>
+    Agenda
+  </a>
+  <header class="page-header">
+    <div>
+      <h1>Nova marcação</h1>
+      <p class="muted">
+        Escolha o doente, o médico e uma vaga livre. A vaga fica reservada ao confirmar.
+      </p>
+    </div>
+  </header>
+
+  <!-- Duas colunas, como no modelo: dados da consulta à esquerda, vagas à direita. -->
+  <div class="booking__layout">
+    <div class="booking__main">
+      <section class="card form-card">
+        <header class="form-card__header">
+          <span class="form-card__icon form-card__icon--blue" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <circle cx="12" cy="8" r="4" />
+              <path d="M4 21c0-4 3.6-7 8-7s8 3 8 7" />
+            </svg>
+          </span>
+          <div>
+            <h2>Paciente</h2>
+            <p>Pesquise pelo nome, número de processo, BI ou telefone.</p>
+          </div>
+        </header>
+        @if (patient(); as p) {
+          <app-picked-card
+            [title]="p.fullName"
+            [subtitle]="
+              'Processo ' +
+              p.recordNumber +
+              ' · ' +
+              p.age +
+              ' anos · ' +
+              genders[p.gender] +
+              (p.phone ? ' · ' + p.phone : '')
+            "
+            [tone]="p.gender === 'FEMALE' ? 'rose' : 'blue'"
+            (change)="patient.set(null)"
+          />
+        } @else {
+          <app-patient-picker (picked)="patient.set($event)" />
+        }
+      </section>
+
+      <section class="card form-card">
+        <header class="form-card__header">
+          <span class="form-card__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <rect x="4" y="5" width="16" height="15" rx="2" />
+              <path d="M4 10h16M9 3v4M15 3v4" />
+            </svg>
+          </span>
+          <div>
+            <h2>Dados da consulta</h2>
+            <p>Médico, dia, tipo e motivo.</p>
+          </div>
+        </header>
+        <div class="grid">
+          <div class="field span-2 doctor-field">
+            @if (selectedDoctor(); as d) {
+              <span>Médico *</span>
+              <app-picked-card
+                [title]="d.fullName"
+                [subtitle]="d.specialty ?? 'Medicina geral'"
+                tone="teal"
+                (change)="doctor.set('')"
+              />
+            } @else {
+              <app-doctor-picker
+                label="Médico *"
+                [doctors]="doctors()"
+                (picked)="doctor.set($event.id)"
+              />
+            }
+          </div>
+          <label class="field">
+            <span>Data *</span>
+            <input
+              type="date"
+              name="day"
+              [min]="today"
+              [ngModel]="day()"
+              (ngModelChange)="day.set($event)"
+            />
+          </label>
+        </div>
+
+        <div class="field type-field">
+          <span id="type-label">Tipo *</span>
+          <div class="type-options" role="radiogroup" aria-labelledby="type-label">
+            @for (t of typeKeys; track t) {
+              <button
+                type="button"
+                role="radio"
+                class="type-option type-{{ t }}"
+                [class.selected]="type === t"
+                [attr.aria-checked]="type === t"
+                (click)="type = t"
+              >
+                {{ types[t] }}
+              </button>
+            }
+          </div>
+        </div>
+
+        <div class="grid">
+          <label class="field span-2">
+            <span>Motivo *</span>
+            <input
+              name="reason"
+              [(ngModel)]="reason"
+              maxlength="300"
+              placeholder="Ex.: dor lombar, controlo da tensão"
+            />
+          </label>
+          <label class="field span-2">
+            <span>Observações (opcional)</span>
+            <textarea
+              name="notes"
+              [(ngModel)]="notes"
+              rows="2"
+              maxlength="1000"
+              placeholder="Informação útil para o médico ou para a recepção"
+            ></textarea>
+          </label>
+        </div>
+      </section>
+    </div>
+
+    <aside class="booking__side">
+      <section class="card form-card slots-card">
+        <header class="form-card__header">
+          <span class="form-card__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 7v5l3 2" />
+            </svg>
+          </span>
+          <div>
+            <h2>Vagas disponíveis</h2>
+            <p>
+              {{ selectedDoctor()?.fullName ?? 'Escolha um médico'
+              }}{{ selectedDoctor()?.specialty ? ' · ' + selectedDoctor()?.specialty : '' }}
+            </p>
+          </div>
+        </header>
+        <app-slot-picker [doctorId]="doctor() || null" [date]="day() || null" [(selected)]="slot" />
+      </section>
+
+      <!-- Resumo da marcação -->
+      <section class="card summary" [class.summary--ready]="ready()">
+        <h2>Resumo</h2>
+        <dl>
+          <div>
+            <dt>Paciente</dt>
+            <dd>{{ patient()?.fullName ?? '—' }}</dd>
+          </div>
+          <div>
+            <dt>Médico</dt>
+            <dd>{{ selectedDoctor()?.fullName ?? '—' }}</dd>
+          </div>
+          <div>
+            <dt>Quando</dt>
+            <dd>
+              @if (slot()) {
+                {{ day() | date: 'dd/MM/yyyy' }} às <strong>{{ hhmm(slot()) }}</strong>
+              } @else {
+                Escolha uma vaga
+              }
+            </dd>
+          </div>
+          <div>
+            <dt>Tipo</dt>
+            <dd>{{ types[type] }}</dd>
+          </div>
+        </dl>
+      </section>
+    </aside>
+  </div>
+
+  @if (error(); as message) {
+    <div class="alert alert-error" role="alert">{{ message }}</div>
+  }
+
+  <footer class="form-footer">
+    <p class="footer-hint">
+      @if (!patient()) {
+        Falta escolher o doente.
+      } @else if (!doctor() || !day()) {
+        Falta escolher o médico e o dia.
+      } @else if (!slot()) {
+        Falta escolher uma vaga livre.
+      } @else {
+        Tudo pronto: confirme a marcação.
+      }
+    </p>
+    <div class="form-footer__actions">
+      <a class="btn btn-secondary" routerLink="..">Cancelar</a>
+      <button
+        class="btn btn-primary"
+        type="button"
+        [disabled]="!ready() || saving()"
+        (click)="submit()"
+      >
+        @if (saving()) {
+          <span class="btn-spinner" aria-hidden="true"></span>
+          A marcar…
+        } @else {
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 10.5 3.2 3L15 7" /></svg>
+          {{ slot() ? 'Confirmar marcação às ' + hhmm(slot()) : 'Confirmar marcação' }}
+        }
+      </button>
+    </div>
+  </footer>
+</section>

@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -15,16 +16,31 @@ import { SchedulingService } from '../data/scheduling.service';
 /** Vagas de um médico num dia; só as livres se podem escolher. */
 @Component({
   selector: 'app-slot-picker',
+  imports: [DatePipe],
   template: `
     @if (!doctorId() || !date()) {
-      <p class="muted">Escolha o médico e a data para ver as vagas.</p>
+      <div class="slots-placeholder">
+        <svg viewBox="0 0 48 48" aria-hidden="true">
+          <rect x="6" y="6" width="36" height="36" rx="6" />
+          <path d="M6 18h36M16 6v6M32 6v6M17 28h4m6 0h4m-14 7h4" />
+        </svg>
+        <p>Escolha o médico e a data para ver as vagas.</p>
+      </div>
     } @else if (error(); as message) {
       <div class="alert alert-error" role="alert">{{ message }}</div>
     } @else if (day(); as d) {
+      <div class="slots-header">
+        <span class="slots-header__day">{{ d.date | date: "EEEE, d 'de' MMMM" }}</span>
+        @if (d.slots.length > 0) {
+          <span class="slots-header__count" [class.none]="d.freeSlots === 0">
+            <strong>{{ d.freeSlots }}</strong> de {{ d.slots.length }} livres
+          </span>
+        }
+      </div>
       @if (d.slots.length === 0) {
-        <p class="muted">{{ d.doctorName }} não tem consultas neste dia.</p>
+        <p class="slots-empty">{{ d.doctorName }} não tem consultas neste dia.</p>
       } @else {
-        <p class="muted">{{ d.freeSlots }} vaga(s) livre(s) com {{ d.doctorName }}.</p>
+        <p class="visually-hidden">{{ d.freeSlots }} vaga(s) livre(s) com {{ d.doctorName }}.</p>
         <div class="slots" role="radiogroup" aria-label="Vagas">
           @for (s of d.slots; track s.startTime) {
             <button
@@ -37,60 +53,37 @@ import { SchedulingService } from '../data/scheduling.service';
               [title]="title(s)"
               (click)="selected.set(s.startTime)"
             >
-              {{ hhmm(s.startTime) }}
+              <span class="slot__time">{{ hhmm(s.startTime) }}</span>
               <small>{{
                 s.state === 'FREE' ? s.booked + '/' + s.capacity : labels[s.state]
               }}</small>
             </button>
           }
         </div>
+        <ul class="legend" aria-hidden="true">
+          <li><span class="swatch swatch--free"></span>Livre (ocupadas/lugares)</li>
+          <li><span class="swatch swatch--selected"></span>Escolhida</li>
+          <li><span class="swatch swatch--full"></span>Preenchida / já passou</li>
+          <li><span class="swatch swatch--blocked"></span>Ausência</li>
+        </ul>
         @for (b of d.blocks; track b.id) {
-          <p class="muted">
+          <p class="block-note">
+            <svg viewBox="0 0 20 20" aria-hidden="true">
+              <circle cx="10" cy="10" r="7" />
+              <path d="M10 6.5v4m0 3h.01" />
+            </svg>
             Ausência {{ b.allDay ? 'todo o dia' : hhmm(b.startTime) + '–' + hhmm(b.endTime) }}:
             {{ b.reason }}
           </p>
         }
       }
     } @else {
-      <p class="muted" role="status">A carregar vagas…</p>
+      <div class="slots-loading" role="status">
+        <span class="spinner" aria-hidden="true"></span> A carregar vagas…
+      </div>
     }
   `,
-  styles: `
-    .slots {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
-      gap: var(--space-2);
-      margin: var(--space-2) 0;
-    }
-    .slot {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding: var(--space-2);
-      border: 1px solid var(--color-border);
-      border-radius: var(--radius);
-      background: var(--color-surface);
-      color: var(--color-text);
-      font: inherit;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .slot small {
-      font-weight: 400;
-      color: var(--color-muted);
-    }
-    .slot:disabled {
-      cursor: not-allowed;
-      background: var(--color-bg);
-      color: var(--color-muted);
-    }
-    .slot.selected {
-      border-color: var(--color-primary);
-      background: var(--color-primary-soft);
-      color: var(--color-primary);
-      outline: 2px solid var(--color-primary);
-    }
-  `,
+  styleUrl: './slot-picker.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SlotPicker {

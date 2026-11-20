@@ -1,0 +1,143 @@
+:host {
+  display: block;
+}
+
+.search-box {
+  position: relative;
+  display: block;
+
+  input {
+    width: 100%;
+    padding-left: 2.3rem;
+    padding-right: 2.3rem;
+  }
+}
+
+.search-icon {
+  position: absolute;
+  top: 50%;
+  left: 0.75rem;
+  width: 1.05rem;
+  height: 1.05rem;
+  color: #8a979b;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-width: 1.7;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.spinner {
+  position: absolute;
+  top: 50%;
+  right: 0.8rem;
+  width: 0.95rem;
+  height: 0.95rem;
+  margin-top: -0.475rem;
+  border: 2px solid #d8e6e2;
+  border-top-color: var(--card-accent);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.none {
+  margin: 0.6rem 0 0;
+  color: var(--card-muted);
+  font-size: 0.82rem;
+}
+
+.candidates {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0.6rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.candidate {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.55rem 0.7rem;
+  color: inherit;
+  text-align: left;
+  background: #fff;
+  border: 1px solid var(--table-border);
+  border-radius: 0.7rem;
+  font: inherit;
+  cursor: pointer;
+  transition:
+    background 120ms ease,
+    border-color 120ms ease;
+
+  &:hover {
+    background: #f2faf7;
+    border-color: var(--card-border-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--card-accent);
+    outline-offset: 2px;
+  }
+}
+
+.avatar {
+  display: grid;
+  width: 2.1rem;
+  height: 2.1rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 0.72rem;
+  font-weight: 750;
+
+  &--blue {
+    color: #2f6aa8;
+    background: #e8f1fb;
+  }
+
+  &--rose {
+    color: #a3456b;
+    background: #fbeaf1;
+  }
+
+  &--teal {
+    color: #0e6f62;
+    background: #e7f5f1;
+  }
+}
+
+.candidate__text {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+
+  strong {
+    color: var(--card-text);
+    font-size: 0.86rem;
+  }
+
+  small {
+    overflow: hidden;
+    color: var(--card-muted);
+    font-size: 0.74rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.candidate__pick {
+  color: #087264;
+  font-size: 0.76rem;
+  font-weight: 650;
+}

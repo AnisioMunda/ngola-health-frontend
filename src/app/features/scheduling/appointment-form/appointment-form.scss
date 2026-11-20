@@ -1,0 +1,142 @@
+/* Nova marcação: dados à esquerda, vagas e resumo à direita (como no modelo). */
+.back-btn {
+  margin-bottom: 1rem;
+}
+
+.booking__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 1rem;
+}
+
+.booking__main,
+.booking__side {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.booking__side {
+  position: sticky;
+  top: 1rem;
+}
+
+/* O médico ocupa a linha toda (pesquisa ou cartão escolhido). */
+.doctor-field > span {
+  margin-bottom: 0.1rem;
+}
+
+/* Tipo em botões */
+.type-field {
+  margin: 1rem 0;
+}
+
+.type-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.type-option {
+  min-height: 2.4rem;
+  padding: 0.4rem 1rem;
+  color: #40545b;
+  background: #fff;
+  border: 1px solid var(--btn-border);
+  border-radius: var(--btn-radius);
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 650;
+  cursor: pointer;
+  transition:
+    color 150ms ease,
+    background 150ms ease,
+    border-color 150ms ease;
+
+  &:hover:not(.selected) {
+    background: #f6f9f8;
+    border-color: #cbd8d6;
+  }
+
+  &.selected {
+    color: #3574bd;
+    background: #eaf2fc;
+    border-color: #b9d1ef;
+    box-shadow: 0 0 0 3px rgba(53, 116, 189, 0.12);
+  }
+
+  &.type-FOLLOW_UP.selected {
+    color: #7862bb;
+    background: #f0edfb;
+    border-color: #d6cdf0;
+    box-shadow: 0 0 0 3px rgba(120, 98, 187, 0.12);
+  }
+
+  &.type-EXAM.selected {
+    color: #bd7b14;
+    background: #fff4df;
+    border-color: #f0dbb0;
+    box-shadow: 0 0 0 3px rgba(189, 123, 20, 0.12);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--card-accent);
+    outline-offset: 2px;
+  }
+}
+
+/* Resumo */
+.summary {
+  padding: 1rem 1.15rem;
+  background: #fbfcfc;
+
+  &--ready {
+    background: #f4faf8;
+    border-color: #cfe7df;
+  }
+
+  h2 {
+    margin: 0 0 0.6rem;
+    color: var(--card-title);
+    font-size: 0.9rem;
+  }
+
+  dl {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6rem 1rem;
+    margin: 0;
+  }
+
+  dt {
+    color: var(--card-muted);
+    font-size: 0.66rem;
+    font-weight: 750;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+  }
+
+  dd {
+    margin: 0.15rem 0 0;
+    color: var(--card-text);
+    font-size: 0.84rem;
+    overflow-wrap: anywhere;
+  }
+}
+
+.footer-hint {
+  margin: 0;
+  color: var(--card-muted);
+  font-size: 0.8rem;
+}
+
+@media (max-width: 1000px) {
+  .booking__layout {
+    grid-template-columns: 1fr;
+  }
+
+  .booking__side {
+    position: static;
+  }
+}

@@ -231,18 +231,23 @@
           <p>Escolha o médico, o dia e uma vaga livre. Esta marcação fica ligada à nova.</p>
         </header>
         <div class="grid">
-          <label class="field">
-            <span>Médico</span>
-            <select
-              name="newDoctor"
-              [ngModel]="newDoctor()"
-              (ngModelChange)="newDoctor.set($event)"
-            >
-              @for (d of doctors(); track d.id) {
-                <option [value]="d.id">{{ d.fullName }}</option>
-              }
-            </select>
-          </label>
+          <div class="field span-2">
+            @if (newDoctorObj(); as d) {
+              <span>Médico</span>
+              <app-picked-card
+                [title]="d.fullName"
+                [subtitle]="d.specialty ?? 'Medicina geral'"
+                tone="teal"
+                (change)="newDoctor.set(null)"
+              />
+            } @else {
+              <app-doctor-picker
+                label="Médico"
+                [doctors]="doctors()"
+                (picked)="newDoctor.set($event.id)"
+              />
+            }
+          </div>
           <label class="field">
             <span>Data</span>
             <input

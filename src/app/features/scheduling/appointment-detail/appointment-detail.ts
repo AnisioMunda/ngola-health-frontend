@@ -28,6 +28,8 @@ import {
   isoDate,
 } from '../data/scheduling.model';
 import { SchedulingService } from '../data/scheduling.service';
+import { DoctorPicker } from '../../../shared/doctor-picker/doctor-picker';
+import { PickedCard } from '../../../shared/picked-card/picked-card';
 import { SlotPicker } from '../slot-picker/slot-picker';
 
 type Panel = 'cancel' | 'reschedule' | null;
@@ -35,7 +37,7 @@ type Panel = 'cancel' | 'reschedule' | null;
 /** Detalhe da marcação e acções da recepção: confirmar, chegada, falta, cancelar, remarcar. */
 @Component({
   selector: 'app-appointment-detail',
-  imports: [FormsModule, RouterLink, DatePipe, SlotPicker],
+  imports: [FormsModule, RouterLink, DatePipe, SlotPicker, DoctorPicker, PickedCard],
   templateUrl: './appointment-detail.html',
   styleUrl: './appointment-detail.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -59,6 +61,9 @@ export class AppointmentDetail implements OnInit {
   protected readonly error = signal<string | null>(null);
   protected readonly message = signal<string | null>(null);
   protected readonly newDoctor = signal<string | null>(null);
+  protected readonly newDoctorObj = computed(
+    () => this.doctors().find((d) => d.id === this.newDoctor()) ?? null,
+  );
   protected readonly newDay = signal<string | null>(null);
   protected readonly newSlot = signal<string | null>(null);
   protected cancelReason = '';
