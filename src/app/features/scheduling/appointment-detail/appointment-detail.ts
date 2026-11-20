@@ -36,229 +36,8 @@ type Panel = 'cancel' | 'reschedule' | null;
 @Component({
   selector: 'app-appointment-detail',
   imports: [FormsModule, RouterLink, DatePipe, SlotPicker],
-  template: `
-    <section class="page">
-      <header class="page-header">
-        <div>
-          <a class="btn-link back" routerLink="/scheduling" [queryParams]="{ date: a()?.date }"
-            >← Agenda</a
-          >
-          <h1>Marcação</h1>
-          @if (a(); as a) {
-            <p class="muted">
-              {{ a.date | date: 'EEEE, d MMMM y' }} · {{ hhmm(a.startTime) }}–{{ hhmm(a.endTime) }}
-              <span class="badge appt-{{ a.status }}">{{ statuses[a.status] }}</span>
-            </p>
-          }
-        </div>
-        @if (a(); as a) {
-          @if (canAct() && pending()) {
-            <div class="header-actions">
-              @if (a.status === 'SCHEDULED') {
-                <button
-                  class="btn btn-secondary"
-                  type="button"
-                  [disabled]="busy()"
-                  (click)="confirm()"
-                >
-                  Confirmar
-                </button>
-              }
-              @if (isToday()) {
-                <button
-                  class="btn btn-primary"
-                  type="button"
-                  [disabled]="busy()"
-                  (click)="checkIn()"
-                >
-                  Registar chegada
-                </button>
-              }
-              <button class="btn btn-secondary" type="button" (click)="panel.set('reschedule')">
-                Remarcar
-              </button>
-              @if (started()) {
-                <button
-                  class="btn btn-secondary"
-                  type="button"
-                  [disabled]="busy()"
-                  (click)="noShow()"
-                >
-                  Faltou
-                </button>
-              }
-              <button class="btn btn-danger" type="button" (click)="panel.set('cancel')">
-                Cancelar
-              </button>
-            </div>
-          }
-        }
-      </header>
-
-      @if (message(); as m) {
-        <div class="alert alert-success" role="status">{{ m }}</div>
-      }
-      @if (error(); as e) {
-        <div class="alert alert-error" role="alert">{{ e }}</div>
-      }
-
-      @if (a(); as a) {
-        @if (panel() === 'cancel') {
-          <form class="card" (ngSubmit)="cancel()">
-            <label class="field">
-              <span>Motivo do cancelamento</span>
-              <input name="cancelReason" [(ngModel)]="cancelReason" maxlength="300" required />
-            </label>
-            <div class="form-actions">
-              <button class="btn btn-secondary" type="button" (click)="panel.set(null)">
-                Voltar
-              </button>
-              <button
-                class="btn btn-danger"
-                type="submit"
-                [disabled]="busy() || !cancelReason.trim()"
-              >
-                Cancelar marcação
-              </button>
-            </div>
-          </form>
-        }
-        @if (panel() === 'reschedule') {
-          <div class="card">
-            <h2>Remarcar</h2>
-            <div class="grid">
-              <label class="field">
-                <span>Médico</span>
-                <select
-                  name="newDoctor"
-                  [ngModel]="newDoctor()"
-                  (ngModelChange)="newDoctor.set($event)"
-                >
-                  @for (d of doctors(); track d.id) {
-                    <option [value]="d.id">{{ d.fullName }}</option>
-                  }
-                </select>
-              </label>
-              <label class="field">
-                <span>Data</span>
-                <input
-                  type="date"
-                  name="newDay"
-                  [min]="today"
-                  [ngModel]="newDay()"
-                  (ngModelChange)="newDay.set($event)"
-                />
-              </label>
-              <label class="field span-2">
-                <span>Motivo (opcional)</span>
-                <input name="rescheduleReason" [(ngModel)]="rescheduleReason" maxlength="200" />
-              </label>
-            </div>
-            <app-slot-picker [doctorId]="newDoctor()" [date]="newDay()" [(selected)]="newSlot" />
-            <div class="form-actions">
-              <button class="btn btn-secondary" type="button" (click)="panel.set(null)">
-                Voltar
-              </button>
-              <button
-                class="btn btn-primary"
-                type="button"
-                [disabled]="busy() || !newSlot()"
-                (click)="reschedule()"
-              >
-                Remarcar{{ newSlot() ? ' para as ' + hhmm(newSlot()) : '' }}
-              </button>
-            </div>
-          </div>
-        }
-
-        <div class="card">
-          <dl class="details">
-            <dt>Paciente</dt>
-            <dd>
-              <a [routerLink]="['/patients', a.patientId]">{{ a.patientName }}</a> · processo
-              <code>{{ a.patientRecordNumber }}</code>
-              {{ a.patientPhone ? '· ' + a.patientPhone : '' }}
-            </dd>
-            <dt>Médico</dt>
-            <dd>{{ a.doctorName }}</dd>
-            <dt>Tipo</dt>
-            <dd>{{ types[a.type] }}</dd>
-            <dt>Motivo</dt>
-            <dd>{{ a.reason }}</dd>
-            @if (a.notes) {
-              <dt>Observações</dt>
-              <dd>{{ a.notes }}</dd>
-            }
-            <dt>Marcada</dt>
-            <dd>{{ a.bookedAt | date: 'dd/MM/yyyy HH:mm' }} por {{ a.bookedByName }}</dd>
-            @if (a.confirmedAt) {
-              <dt>Confirmada</dt>
-              <dd>{{ a.confirmedAt | date: 'dd/MM/yyyy HH:mm' }}</dd>
-            }
-            @if (a.checkedInAt) {
-              <dt>Chegada</dt>
-              <dd>
-                {{ a.checkedInAt | date: 'HH:mm' }}
-                @if (a.episodeId) {
-                  · <a [routerLink]="['/episodes', a.episodeId]">Abrir episódio</a>
-                }
-              </dd>
-            }
-            @if (a.noShowAt) {
-              <dt>Falta</dt>
-              <dd>Registada às {{ a.noShowAt | date: 'HH:mm' }}</dd>
-            }
-            @if (a.cancelledAt) {
-              <dt>Cancelada</dt>
-              <dd>
-                {{ a.cancelledAt | date: 'dd/MM/yyyy HH:mm' }} por {{ a.cancelledByName }} —
-                {{ a.cancellationReason }}
-              </dd>
-            }
-            @if (a.rescheduledToId) {
-              <dt>Nova marcação</dt>
-              <dd><a [routerLink]="['/scheduling/appointments', a.rescheduledToId]">Ver</a></dd>
-            }
-            @if (a.rescheduledFromId) {
-              <dt>Remarcada de</dt>
-              <dd>
-                <a [routerLink]="['/scheduling/appointments', a.rescheduledFromId]"
-                  >Marcação anterior</a
-                >
-              </dd>
-            }
-          </dl>
-        </div>
-      } @else if (!error()) {
-        <p class="empty" role="status">A carregar…</p>
-      }
-    </section>
-  `,
-  styles: `
-    .card + .card,
-    form.card + .card {
-      margin-top: var(--space-4);
-    }
-    .card {
-      margin-bottom: var(--space-4);
-    }
-    h2 {
-      font-size: 1rem;
-      margin: 0 0 var(--space-3);
-    }
-    .details {
-      display: grid;
-      grid-template-columns: max-content 1fr;
-      gap: var(--space-2) var(--space-4);
-      margin: 0;
-    }
-    dt {
-      color: var(--color-muted);
-    }
-    dd {
-      margin: 0;
-    }
-  `,
+  templateUrl: './appointment-detail.html',
+  styleUrl: './appointment-detail.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AppointmentDetail implements OnInit {
@@ -299,6 +78,42 @@ export class AppointmentDetail implements OnInit {
     const [h, min] = a.startTime.split(':').map(Number);
     return new Date(y, m - 1, d, h, min) <= new Date();
   });
+
+  /** Linha do tempo da marcação, por ordem: marcada, confirmada, chegada/falta/cancelada. */
+  protected readonly timeline = computed(() => {
+    const a = this.a();
+    if (!a) return [];
+    const events: { kind: string; title: string; at: string | null; detail?: string }[] = [
+      { kind: 'booked', title: 'Marcada', at: a.bookedAt, detail: `por ${a.bookedByName}` },
+    ];
+    if (a.confirmedAt) events.push({ kind: 'confirmed', title: 'Confirmada', at: a.confirmedAt });
+    if (a.checkedInAt) {
+      events.push({
+        kind: 'arrived',
+        title: 'Chegada registada',
+        at: a.checkedInAt,
+        detail: a.episodeId ? 'Episódio aberto' : undefined,
+      });
+    }
+    if (a.noShowAt) events.push({ kind: 'noshow', title: 'Falta registada', at: a.noShowAt });
+    if (a.cancelledAt) {
+      events.push({
+        kind: 'cancelled',
+        title: a.rescheduledToId ? 'Remarcada' : 'Cancelada',
+        at: a.cancelledAt,
+        detail: a.cancelledByName ? `por ${a.cancelledByName}` : undefined,
+      });
+    }
+    return events;
+  });
+
+  /** "Ana Maria Silva" → "AS". */
+  protected initials(name: string): string {
+    const parts = name.trim().split(/\s+/);
+    return (
+      (parts[0]?.[0] ?? '') + (parts.length > 1 ? parts[parts.length - 1][0] : '')
+    ).toUpperCase();
+  }
 
   constructor() {
     // A remarcação navega para a nova marcação no mesmo componente: recarrega quando o id muda.

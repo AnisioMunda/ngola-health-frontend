@@ -1,0 +1,423 @@
+/* Detalhe da marcação: cartão principal, blocos de informação, avisos e linha do tempo. */
+.appointment {
+  max-width: 64rem;
+}
+
+.back-btn {
+  margin-bottom: 1rem;
+}
+
+/* ---------- Cartão principal ---------- */
+.summary {
+  margin-bottom: 1rem;
+  padding: 1.3rem 1.4rem;
+
+  &--closed {
+    background: linear-gradient(180deg, #fafbfb, #fff 45%);
+  }
+}
+
+.summary__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem 1.5rem;
+}
+
+.when {
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  gap: 1rem;
+
+  h1 {
+    margin: 0;
+    color: var(--card-title);
+    font-size: 1.5rem;
+    letter-spacing: -0.03em;
+  }
+}
+
+/* Folha de calendário com o dia. */
+.when__date {
+  display: grid;
+  width: 3.6rem;
+  flex: 0 0 auto;
+  overflow: hidden;
+  text-align: center;
+  background: #fff;
+  border: 1px solid var(--card-border);
+  border-radius: 0.8rem;
+  box-shadow: var(--card-shadow);
+
+  small {
+    padding: 0.15rem 0;
+    color: #fff;
+    background: var(--card-accent);
+    font-size: 0.66rem;
+    font-weight: 750;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  strong {
+    padding: 0.25rem 0 0.35rem;
+    color: var(--card-text);
+    font-size: 1.5rem;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
+  }
+}
+
+.when__text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.35rem 0 0.6rem;
+  color: #53666d;
+  font-size: 0.86rem;
+
+  .when__part {
+    display: inline-flex;
+    align-items: flex-start;
+    gap: 0.35rem;
+
+    svg {
+      margin-top: 0.12rem;
+    }
+  }
+
+  .cap {
+    display: inline-block;
+
+    &::first-letter {
+      text-transform: uppercase;
+    }
+  }
+
+  svg {
+    width: 0.95rem;
+    height: 0.95rem;
+    color: var(--card-accent);
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.6;
+  }
+}
+
+.dot {
+  width: 0.25rem;
+  height: 0.25rem;
+  margin: 0 0.2rem;
+  background: #c3cdcb;
+  border-radius: 50%;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.type-badge {
+  padding: 0.125rem 0.6rem;
+  color: #3574bd;
+  background: #eaf2fc;
+  border-radius: 99px;
+  font-size: 0.8125rem;
+
+  &.type-FOLLOW_UP {
+    color: #7862bb;
+    background: #f0edfb;
+  }
+
+  &.type-EXAM {
+    color: #bd7b14;
+    background: #fff4df;
+  }
+}
+
+.header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+
+  .is-open {
+    color: #087264;
+    background: #f0f7f5;
+    border-color: #cde4de;
+  }
+}
+
+/* Blocos de informação. */
+.info-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  margin: 1.2rem 0 0;
+  overflow: hidden;
+  background: var(--table-border);
+  border: 1px solid var(--table-border);
+  border-radius: 0.75rem;
+}
+
+.info-block {
+  min-width: 0;
+  padding: 0.85rem 1rem;
+  background: #fff;
+
+  &--wide {
+    grid-column: 1 / -1;
+  }
+
+  dt {
+    color: var(--card-muted);
+    font-size: 0.68rem;
+    font-weight: 750;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+  }
+
+  dd {
+    margin: 0.35rem 0 0;
+    color: var(--card-text);
+    font-size: 0.9rem;
+    font-weight: 550;
+    overflow-wrap: anywhere;
+  }
+}
+
+.person {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+
+  > span:last-child {
+    display: flex;
+    flex-direction: column;
+  }
+}
+
+.avatar {
+  display: grid;
+  width: 2.3rem;
+  height: 2.3rem;
+  flex: 0 0 auto;
+  place-items: center;
+  color: #40545b;
+  background: #eef3f2;
+  border-radius: 50%;
+  font-size: 0.74rem;
+  font-weight: 750;
+}
+
+.person__name {
+  color: var(--card-text);
+  font-weight: 650;
+  text-decoration: none;
+
+  &:hover {
+    color: #087264;
+    text-decoration: underline;
+  }
+}
+
+.sub {
+  color: var(--card-muted);
+  font-size: 0.76rem;
+  font-weight: 500;
+}
+
+.record {
+  padding: 0.02rem 0.35rem;
+  background: #f1f5f4;
+  border-radius: 0.35rem;
+  font-size: 0.72rem;
+}
+
+.pre {
+  white-space: pre-line;
+}
+
+/* Avisos dentro do cartão (chegada, cancelamento, remarcação). */
+.banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 0.75rem;
+  margin-top: 0.9rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid;
+  border-radius: 0.75rem;
+  font-size: 0.86rem;
+
+  > svg {
+    width: 1.2rem;
+    height: 1.2rem;
+    flex: 0 0 auto;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.7;
+  }
+
+  > span {
+    flex: 1 1 14rem;
+    color: var(--card-text);
+  }
+
+  strong {
+    display: block;
+    color: inherit;
+    font-size: 0.72rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  &--success {
+    color: #0e6f62;
+    background: #f2faf7;
+    border-color: #cfe7df;
+  }
+
+  &--danger {
+    color: #b23a3a;
+    background: #fff5f5;
+    border-color: #f3d2d2;
+
+    strong {
+      color: #b23a3a;
+    }
+  }
+
+  &--info {
+    color: #3574bd;
+    background: #f4f8fe;
+    border-color: #d9e6f7;
+  }
+}
+
+/* ---------- Painéis (cancelar, remarcar, histórico) ---------- */
+.panel {
+  margin-bottom: 1rem;
+  padding: 1.1rem 1.2rem;
+
+  &--danger {
+    border-color: #f0cfcf;
+    background: linear-gradient(180deg, #fffafa, #fff 50%);
+  }
+}
+
+.panel__header {
+  margin-bottom: 0.9rem;
+
+  h2 {
+    margin: 0;
+    color: var(--card-title);
+    font-size: 0.98rem;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+  }
+
+  p {
+    margin: 0.2rem 0 0;
+    color: var(--card-muted);
+    font-size: 0.78rem;
+  }
+}
+
+/* Linha do tempo vertical. */
+.timeline {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  margin: 0;
+  padding: 0 0 0 0.35rem;
+  list-style: none;
+
+  &::before {
+    position: absolute;
+    top: 0.4rem;
+    bottom: 0.4rem;
+    left: 0.72rem;
+    width: 2px;
+    content: '';
+    background: var(--table-border);
+  }
+}
+
+.timeline__item {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.85rem;
+
+  strong {
+    display: block;
+    color: var(--card-text);
+    font-size: 0.86rem;
+  }
+}
+
+.timeline__when {
+  color: var(--card-muted);
+  font-size: 0.76rem;
+}
+
+.timeline__dot {
+  position: relative;
+  z-index: 1;
+  width: 0.8rem;
+  height: 0.8rem;
+  flex: 0 0 auto;
+  margin-top: 0.2rem;
+  background: #fff;
+  border: 2px solid #b7c4c2;
+  border-radius: 50%;
+
+  .timeline__item--confirmed &,
+  .timeline__item--arrived & {
+    background: var(--card-accent);
+    border-color: var(--card-accent);
+  }
+
+  .timeline__item--noshow & {
+    background: #e8a33d;
+    border-color: #e8a33d;
+  }
+
+  .timeline__item--cancelled & {
+    background: var(--color-danger);
+    border-color: var(--color-danger);
+  }
+}
+
+@media (max-width: 700px) {
+  .dot {
+    display: none;
+  }
+
+  .when__text {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.25rem;
+  }
+
+  .info-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .header-actions {
+    width: 100%;
+
+    > .btn {
+      flex: 1 1 calc(50% - 0.5rem);
+    }
+  }
+}

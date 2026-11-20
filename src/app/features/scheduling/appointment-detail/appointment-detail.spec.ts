@@ -103,4 +103,20 @@ describe('AppointmentDetail', () => {
     const { el } = render(['MANAGER'], appointment('SCHEDULED', today));
     expect(el.querySelector('.header-actions')).toBeNull();
   });
+
+  it('marcação cancelada: mostra o motivo e a linha do tempo, sem acções', () => {
+    const { el } = render(['RECEPTIONIST'], {
+      ...appointment('CANCELLED', '2099-01-05'),
+      cancelledAt: '2026-11-20T10:00:00Z',
+      cancelledByName: 'Celeste Recepção',
+      cancellationReason: 'O doente pediu para desmarcar',
+    });
+    expect(el.querySelector('.header-actions')).toBeNull();
+    expect(el.querySelector('.banner--danger')?.textContent).toContain(
+      'O doente pediu para desmarcar',
+    );
+    const steps = [...el.querySelectorAll('.timeline__item strong')].map((s) => s.textContent);
+    expect(steps).toEqual(['Marcada', 'Cancelada']);
+    expect(el.querySelector('.timeline')?.textContent).toContain('por Celeste Recepção');
+  });
 });

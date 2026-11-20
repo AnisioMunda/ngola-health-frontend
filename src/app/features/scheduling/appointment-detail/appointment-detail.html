@@ -1,0 +1,298 @@
+<section class="page appointment">
+  <a
+    class="btn btn-small btn-secondary back-btn"
+    routerLink="/scheduling"
+    [queryParams]="{ date: a()?.date }"
+  >
+    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12 5-5 5 5 5" /></svg>
+    Agenda
+  </a>
+
+  @if (message(); as m) {
+    <div class="alert alert-success" role="status">{{ m }}</div>
+  }
+  @if (error(); as e) {
+    <div class="alert alert-error" role="alert">{{ e }}</div>
+  }
+
+  @if (a(); as a) {
+    <!-- Cartão principal (como o "detail-card" do modelo): quando, estado, acções. -->
+    <article class="card summary" [class.summary--closed]="!pending()">
+      <div class="summary__top">
+        <div class="when">
+          <span class="when__date" aria-hidden="true">
+            <small>{{ a.date | date: 'MMM' }}</small>
+            <strong>{{ a.date | date: 'dd' }}</strong>
+          </span>
+          <div>
+            <h1>Marcação</h1>
+            <p class="when__text">
+              <span class="when__part">
+                <svg viewBox="0 0 20 20" aria-hidden="true">
+                  <rect x="3" y="4" width="14" height="13" rx="2" />
+                  <path d="M3 8h14M7 2.5v3M13 2.5v3" />
+                </svg>
+                <span class="cap">{{ a.date | date: "EEEE, d 'de' MMMM 'de' y" }}</span>
+              </span>
+              <span class="dot" aria-hidden="true"></span>
+              <span class="when__part">
+                <svg viewBox="0 0 20 20" aria-hidden="true">
+                  <circle cx="10" cy="10" r="7" />
+                  <path d="M10 6v4l2.5 1.5" />
+                </svg>
+                {{ hhmm(a.startTime) }} – {{ hhmm(a.endTime) }}
+              </span>
+            </p>
+            <div class="tags">
+              <span class="badge appt-{{ a.status }}">{{ statuses[a.status] }}</span>
+              <span class="type-badge type-{{ a.type }}">{{ types[a.type] }}</span>
+            </div>
+          </div>
+        </div>
+
+        @if (canAct() && pending()) {
+          <div class="header-actions">
+            @if (a.status === 'SCHEDULED') {
+              <button
+                class="btn btn-secondary"
+                type="button"
+                [disabled]="busy()"
+                (click)="confirm()"
+              >
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 10.5 3.2 3L15 7" /></svg>
+                Confirmar
+              </button>
+            }
+            @if (isToday()) {
+              <button class="btn btn-primary" type="button" [disabled]="busy()" (click)="checkIn()">
+                <svg viewBox="0 0 20 20" aria-hidden="true">
+                  <path d="M8 4H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3m3-12 5 6-5 6m5-6H8" />
+                </svg>
+                Registar chegada
+              </button>
+            }
+            <button
+              class="btn btn-secondary"
+              type="button"
+              [class.is-open]="panel() === 'reschedule'"
+              (click)="panel.set(panel() === 'reschedule' ? null : 'reschedule')"
+            >
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <path
+                  d="M4 10a6 6 0 0 1 10.3-4.2L16 7.5M16 3.5v4h-4M16 10a6 6 0 0 1-10.3 4.2L4 12.5M4 16.5v-4h4"
+                />
+              </svg>
+              Remarcar
+            </button>
+            @if (started()) {
+              <button
+                class="btn btn-secondary"
+                type="button"
+                [disabled]="busy()"
+                (click)="noShow()"
+              >
+                <svg viewBox="0 0 20 20" aria-hidden="true">
+                  <circle cx="10" cy="10" r="7" />
+                  <path d="m5.5 14.5 9-9" />
+                </svg>
+                Faltou
+              </button>
+            }
+            <button
+              class="btn btn-danger"
+              type="button"
+              (click)="panel.set(panel() === 'cancel' ? null : 'cancel')"
+            >
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 6 8 8M14 6l-8 8" /></svg>
+              Cancelar
+            </button>
+          </div>
+        }
+      </div>
+
+      <!-- Blocos de informação (como o "info-grid" do modelo). -->
+      <dl class="info-grid">
+        <div class="info-block info-block--patient">
+          <dt>Paciente</dt>
+          <dd>
+            <span class="person">
+              <span class="avatar" aria-hidden="true">{{ initials(a.patientName) }}</span>
+              <span>
+                <a class="person__name" [routerLink]="['/patients', a.patientId]">{{
+                  a.patientName
+                }}</a>
+                <span class="sub"
+                  >Processo <code class="record">{{ a.patientRecordNumber }}</code
+                  >{{ a.patientPhone ? ' · ' + a.patientPhone : '' }}</span
+                >
+              </span>
+            </span>
+          </dd>
+        </div>
+        <div class="info-block">
+          <dt>Médico</dt>
+          <dd>{{ a.doctorName }}</dd>
+        </div>
+        <div class="info-block info-block--wide">
+          <dt>Motivo</dt>
+          <dd>{{ a.reason }}</dd>
+        </div>
+        @if (a.notes) {
+          <div class="info-block info-block--wide">
+            <dt>Observações</dt>
+            <dd class="pre">{{ a.notes }}</dd>
+          </div>
+        }
+      </dl>
+
+      @if (a.episodeId) {
+        <div class="banner banner--success">
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <circle cx="10" cy="10" r="7.5" />
+            <path d="m6.5 10.3 2.3 2.2 4.7-5" />
+          </svg>
+          <span>O doente chegou e o episódio foi aberto.</span>
+          <a class="btn btn-small btn-secondary" [routerLink]="['/episodes', a.episodeId]">
+            Abrir episódio
+          </a>
+        </div>
+      }
+      @if (a.cancelledAt && !a.rescheduledToId) {
+        <div class="banner banner--danger">
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <circle cx="10" cy="10" r="7.5" />
+            <path d="m7 7 6 6m0-6-6 6" />
+          </svg>
+          <span>
+            <strong>Motivo do cancelamento</strong>
+            {{ a.cancellationReason }}
+          </span>
+        </div>
+      }
+      @if (a.rescheduledToId) {
+        <div class="banner banner--info">
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <path d="M4 10a6 6 0 0 1 10.3-4.2L16 7.5M16 3.5v4h-4" />
+          </svg>
+          <span>Esta marcação foi remarcada.</span>
+          <a
+            class="btn btn-small btn-secondary"
+            [routerLink]="['/scheduling/appointments', a.rescheduledToId]"
+            >Ver nova marcação</a
+          >
+        </div>
+      }
+      @if (a.rescheduledFromId) {
+        <div class="banner banner--info">
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <path d="M16 10a6 6 0 0 1-10.3 4.2L4 12.5M4 16.5v-4h4" />
+          </svg>
+          <span>Remarcada a partir de outra marcação.</span>
+          <a
+            class="btn btn-small btn-secondary"
+            [routerLink]="['/scheduling/appointments', a.rescheduledFromId]"
+            >Marcação anterior</a
+          >
+        </div>
+      }
+    </article>
+
+    <!-- Cancelar (como o "cancel-card" do modelo) -->
+    @if (panel() === 'cancel') {
+      <form class="card panel panel--danger" (ngSubmit)="cancel()">
+        <header class="panel__header">
+          <h2>Cancelar marcação</h2>
+          <p>O doente deixa de ter esta vaga. Indique o motivo; fica registado na marcação.</p>
+        </header>
+        <label class="field">
+          <span>Motivo do cancelamento *</span>
+          <input
+            name="cancelReason"
+            [(ngModel)]="cancelReason"
+            maxlength="300"
+            required
+            placeholder="Ex.: o doente pediu para desmarcar"
+          />
+        </label>
+        <div class="form-actions">
+          <button class="btn btn-secondary" type="button" (click)="panel.set(null)">Voltar</button>
+          <button class="btn btn-danger" type="submit" [disabled]="busy() || !cancelReason.trim()">
+            Cancelar marcação
+          </button>
+        </div>
+      </form>
+    }
+
+    <!-- Remarcar -->
+    @if (panel() === 'reschedule') {
+      <div class="card panel">
+        <header class="panel__header">
+          <h2>Remarcar</h2>
+          <p>Escolha o médico, o dia e uma vaga livre. Esta marcação fica ligada à nova.</p>
+        </header>
+        <div class="grid">
+          <label class="field">
+            <span>Médico</span>
+            <select
+              name="newDoctor"
+              [ngModel]="newDoctor()"
+              (ngModelChange)="newDoctor.set($event)"
+            >
+              @for (d of doctors(); track d.id) {
+                <option [value]="d.id">{{ d.fullName }}</option>
+              }
+            </select>
+          </label>
+          <label class="field">
+            <span>Data</span>
+            <input
+              type="date"
+              name="newDay"
+              [min]="today"
+              [ngModel]="newDay()"
+              (ngModelChange)="newDay.set($event)"
+            />
+          </label>
+          <label class="field span-2">
+            <span>Motivo (opcional)</span>
+            <input name="rescheduleReason" [(ngModel)]="rescheduleReason" maxlength="200" />
+          </label>
+        </div>
+        <app-slot-picker [doctorId]="newDoctor()" [date]="newDay()" [(selected)]="newSlot" />
+        <div class="form-actions">
+          <button class="btn btn-secondary" type="button" (click)="panel.set(null)">Voltar</button>
+          <button
+            class="btn btn-primary"
+            type="button"
+            [disabled]="busy() || !newSlot()"
+            (click)="reschedule()"
+          >
+            Remarcar{{ newSlot() ? ' para as ' + hhmm(newSlot()) : '' }}
+          </button>
+        </div>
+      </div>
+    }
+
+    <!-- Linha do tempo -->
+    <section class="card panel">
+      <header class="panel__header">
+        <h2>Histórico da marcação</h2>
+      </header>
+      <ol class="timeline">
+        @for (t of timeline(); track t.kind) {
+          <li class="timeline__item timeline__item--{{ t.kind }}">
+            <span class="timeline__dot" aria-hidden="true"></span>
+            <div>
+              <strong>{{ t.title }}</strong>
+              <span class="timeline__when"
+                >{{ t.at | date: 'dd/MM/yyyy HH:mm' }}{{ t.detail ? ' · ' + t.detail : '' }}</span
+              >
+            </div>
+          </li>
+        }
+      </ol>
+    </section>
+  } @else if (!error()) {
+    <p class="card muted" role="status">A carregar…</p>
+  }
+</section>
