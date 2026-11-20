@@ -94,14 +94,27 @@ import { PortalService } from '../data/portal.service';
     </div>
   `,
   styles: `
+    /* Mesmo aspecto dos painéis da ficha do paciente. */
+    .card {
+      padding: 1.1rem 1.2rem;
+      color: var(--card-text);
+      font-size: 0.85rem;
+    }
     h2 {
-      font-size: 1rem;
-      margin: 0 0 var(--space-3);
+      margin: 0 0 0.75rem;
+      color: var(--card-title);
+      font-size: 0.98rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+    p {
+      margin: 0 0 0.6rem;
     }
     .code-box {
-      border: 2px dashed var(--color-primary);
-      border-radius: var(--radius);
       padding: var(--space-3);
+      background: #f4faf8;
+      border: 2px dashed var(--card-accent);
+      border-radius: 0.7rem;
     }
     .code {
       font-family: monospace;
