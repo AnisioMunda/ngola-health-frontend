@@ -1,0 +1,286 @@
+<section class="page agenda">
+  <header class="page-header">
+    <div>
+      <div class="title-row">
+        <h1>Agenda</h1>
+        @if (appointments(); as list) {
+          <span class="total-badge">{{ counts().total }} marcação(ões)</span>
+        }
+      </div>
+      <p class="muted">Marcações do dia, por hora. Confirme, registe chegadas e faltas daqui.</p>
+    </div>
+    <div class="header-actions">
+      <a
+        class="btn btn-secondary"
+        routerLink="calendar"
+        [queryParams]="{ doctorId: doctor || null }"
+      >
+        <svg viewBox="0 0 20 20" aria-hidden="true">
+          <rect x="3" y="4" width="14" height="13" rx="2" />
+          <path d="M3 8h14M7 2.5v3M13 2.5v3" />
+        </svg>
+        Calendário
+      </a>
+      <a class="btn btn-secondary" routerLink="schedules">
+        <svg viewBox="0 0 20 20" aria-hidden="true">
+          <circle cx="10" cy="10" r="7" />
+          <path d="M10 6v4l2.5 1.5" />
+        </svg>
+        Horários e ausências
+      </a>
+      @if (canBook()) {
+        <a
+          class="btn btn-primary"
+          routerLink="new"
+          [queryParams]="{ date: day(), doctorId: doctor || null }"
+        >
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" /></svg>
+          Nova marcação
+        </a>
+      }
+    </div>
+  </header>
+
+  <!-- Filtros: navegação do dia (‹ dia › Hoje), médico e esconder fechadas. -->
+  <div class="card agenda-filters">
+    <div class="day-nav" role="group" aria-label="Dia">
+      <button class="day-nav__arrow" type="button" (click)="shift(-1)" aria-label="Dia anterior">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12 5-5 5 5 5" /></svg>
+      </button>
+      <label class="day-nav__date">
+        <span class="visually-hidden">Dia</span>
+        <input type="date" name="day" [ngModel]="day()" (ngModelChange)="go($event, doctor)" />
+      </label>
+      <button class="day-nav__arrow" type="button" (click)="shift(1)" aria-label="Dia seguinte">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 5 5 5-5 5" /></svg>
+      </button>
+      <button
+        class="day-nav__today"
+        type="button"
+        [class.active]="isToday()"
+        [attr.aria-pressed]="isToday()"
+        (click)="go(today, doctor)"
+      >
+        Hoje
+      </button>
+    </div>
+
+    <label class="field doctor-field">
+      <span>Médico</span>
+      <select name="doctor" [ngModel]="doctor" (ngModelChange)="go(day(), $event)">
+        <option value="">Todos os médicos</option>
+        @for (d of doctors(); track d.id) {
+          <option [value]="d.id">{{ d.fullName }}</option>
+        }
+      </select>
+    </label>
+
+    <label class="switch">
+      <input
+        type="checkbox"
+        name="hideClosed"
+        [ngModel]="hideClosed()"
+        (ngModelChange)="setHideClosed($event)"
+      />
+      <span class="switch__track" aria-hidden="true"></span>
+      Esconder canceladas e faltas
+    </label>
+  </div>
+
+  @if (notice(); as n) {
+    <div class="alert alert-success" role="status">
+      {{ n.text }}
+      @if (n.episodeId) {
+        <a [routerLink]="['/episodes', n.episodeId]">Abrir episódio</a>
+      }
+    </div>
+  }
+  @if (error(); as message) {
+    <div class="alert alert-error" role="alert">{{ message }}</div>
+  }
+
+  <div class="card table-card">
+    <!-- Resumo do dia -->
+    <header class="table-card__header day-summary">
+      <div>
+        <h2>{{ day() | date: "EEEE, d 'de' MMMM 'de' y" }}</h2>
+        <p>
+          {{ isToday() ? 'Hoje' : 'Agenda do dia'
+          }}{{ doctor ? ' · um médico' : ' · todos os médicos' }}
+        </p>
+      </div>
+      @if (appointments()) {
+        <ul class="day-counts" aria-label="Resumo do dia">
+          <li>
+            <strong>{{ counts().total }}</strong> marcações
+          </li>
+          <li class="day-counts--pending">
+            <strong>{{ counts().pending }}</strong> por atender
+          </li>
+          <li class="day-counts--arrived">
+            <strong>{{ counts().arrived }}</strong> chegaram
+          </li>
+          <li class="day-counts--closed">
+            <strong>{{ counts().closed }}</strong> faltas / canceladas
+          </li>
+        </ul>
+      }
+    </header>
+
+    @if (appointments(); as list) {
+      @if (visible().length === 0) {
+        <div class="empty-state">
+          <svg viewBox="0 0 48 48" aria-hidden="true">
+            <rect x="6" y="6" width="36" height="36" rx="4" />
+            <path d="M6 16h36M16 3v6M32 3v6M16 26h16M16 33h10" />
+          </svg>
+          <p>
+            {{
+              list.length > 0
+                ? 'Todas as marcações deste dia estão escondidas pelo filtro.'
+                : 'Sem marcações neste dia.'
+            }}
+          </p>
+          @if (canBook() && list.length === 0) {
+            <a
+              class="btn btn-primary"
+              routerLink="new"
+              [queryParams]="{ date: day(), doctorId: doctor || null }"
+            >
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" /></svg>
+              Nova marcação
+            </a>
+          }
+        </div>
+      } @else {
+        <div class="table-scroll">
+          <table class="table agenda-table">
+            <caption class="visually-hidden">
+              Marcações do dia
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Hora</th>
+                <th scope="col">Paciente</th>
+                <th scope="col">Médico</th>
+                <th scope="col">Tipo e motivo</th>
+                <th scope="col">Estado</th>
+                <th scope="col"><span class="visually-hidden">Acções</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (a of page().content; track a.id) {
+                <tr
+                  class="clickable"
+                  [class.is-now]="nowId() === a.id"
+                  [class.is-closed]="a.status === 'CANCELLED' || a.status === 'NO_SHOW'"
+                  (click)="open(a, $event)"
+                >
+                  <td class="time-cell">
+                    <span class="time">
+                      <strong>{{ hhmm(a.startTime) }}</strong>
+                      <small>até {{ hhmm(a.endTime) }}</small>
+                    </span>
+                    @if (nowId() === a.id) {
+                      <span class="now-pill">Agora</span>
+                    }
+                  </td>
+                  <td>
+                    <span class="person">
+                      <span class="avatar" aria-hidden="true">{{ initials(a.patientName) }}</span>
+                      <span class="person__text">
+                        <a class="person__name" [routerLink]="['appointments', a.id]">{{
+                          a.patientName
+                        }}</a>
+                        <span class="subtext"
+                          >Processo {{ a.patientRecordNumber
+                          }}{{ a.patientPhone ? ' · ' + a.patientPhone : '' }}</span
+                        >
+                      </span>
+                    </span>
+                  </td>
+                  <td>{{ a.doctorName }}</td>
+                  <td class="reason-cell">
+                    <span class="type-badge type-{{ a.type }}">{{ types[a.type] }}</span>
+                    <span class="reason" [title]="a.reason">{{ a.reason }}</span>
+                  </td>
+                  <td>
+                    <span class="badge appt-{{ a.status }}">{{ statuses[a.status] }}</span>
+                  </td>
+                  <td class="actions">
+                    @if (canBook() && pending(a)) {
+                      @if (a.status === 'SCHEDULED') {
+                        <button
+                          class="btn btn-small btn-secondary quick quick--confirm"
+                          type="button"
+                          [disabled]="busyId() === a.id"
+                          (click)="confirm(a)"
+                          title="Confirmar"
+                          [attr.aria-label]="'Confirmar marcação de ' + a.patientName"
+                        >
+                          <svg viewBox="0 0 20 20" aria-hidden="true">
+                            <path d="m5 10.5 3.2 3L15 7" />
+                          </svg>
+                        </button>
+                      }
+                      @if (isToday()) {
+                        <button
+                          class="btn btn-small btn-primary"
+                          type="button"
+                          [disabled]="busyId() === a.id"
+                          (click)="checkIn(a)"
+                          [attr.aria-label]="'Registar chegada de ' + a.patientName"
+                        >
+                          Chegou
+                        </button>
+                      }
+                      @if (started(a)) {
+                        <button
+                          class="btn btn-small btn-secondary quick quick--noshow"
+                          type="button"
+                          [disabled]="busyId() === a.id"
+                          (click)="noShow(a)"
+                          title="Faltou"
+                          [attr.aria-label]="'Registar falta de ' + a.patientName"
+                        >
+                          <svg viewBox="0 0 20 20" aria-hidden="true">
+                            <circle cx="10" cy="10" r="7" />
+                            <path d="m5.5 14.5 9-9" />
+                          </svg>
+                        </button>
+                      }
+                    } @else if (a.episodeId) {
+                      <a
+                        class="btn btn-small btn-secondary"
+                        [routerLink]="['/episodes', a.episodeId]"
+                      >
+                        Episódio
+                      </a>
+                    }
+                    <a
+                      class="btn btn-small btn-secondary quick"
+                      [routerLink]="['appointments', a.id]"
+                      title="Abrir marcação"
+                      [attr.aria-label]="'Abrir marcação de ' + a.patientName"
+                    >
+                      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 5 5 5-5 5" /></svg>
+                    </a>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <app-table-pager
+          [page]="page()"
+          itemLabel="marcação(ões)"
+          [pageSizes]="[10, 20, 50]"
+          (pageChange)="pageIndex.set($event)"
+          (pageSizeChange)="setPageSize($event)"
+        />
+      }
+    } @else if (!error()) {
+      <p class="empty" role="status">A carregar…</p>
+    }
+  </div>
+</section>

@@ -7,12 +7,16 @@ import {
   input,
   signal,
 } from '@angular/core';
+import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { Observable } from 'rxjs';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { AuthService } from '../../../core/auth/auth.service';
 import { ACCESS } from '../../../core/auth/roles';
 import { toApiError } from '../../../core/http/api-error';
+import { Page } from '../../../core/http/page';
+import { TablePager } from '../../../shared/ui/table-pager/table-pager';
 import { Doctor } from '../../episodes/data/episode.model';
 import { EpisodeService } from '../../episodes/data/episode.service';
 import {
@@ -21,6 +25,7 @@ import {
   TYPE_LABELS,
   addDays,
   hhmm,
+  isPending,
   isoDate,
 } from '../data/scheduling.model';
 import { SchedulingService } from '../data/scheduling.service';
@@ -28,134 +33,9 @@ import { SchedulingService } from '../data/scheduling.service';
 /** Agenda de um dia (/scheduling?date=…&doctorId=…). Um médico vê por omissão a sua. */
 @Component({
   selector: 'app-agenda-day',
-  imports: [FormsModule, RouterLink],
-  template: `
-    <section class="page">
-      <header class="page-header">
-        <div>
-          <h1>Agenda</h1>
-          <p class="muted">Marcações do dia por hora.</p>
-        </div>
-        <div class="header-actions">
-          <a
-            class="btn btn-secondary"
-            routerLink="calendar"
-            [queryParams]="{ doctorId: doctor || null }"
-            >Calendário</a
-          >
-          <a class="btn btn-secondary" routerLink="schedules">Horários e ausências</a>
-          @if (canBook()) {
-            <a
-              class="btn btn-primary"
-              routerLink="new"
-              [queryParams]="{ date: day(), doctorId: doctor || null }"
-              >Nova marcação</a
-            >
-          }
-        </div>
-      </header>
-
-      <div class="filters card">
-        <button
-          class="btn btn-secondary btn-small"
-          type="button"
-          (click)="shift(-1)"
-          aria-label="Dia anterior"
-        >
-          ←
-        </button>
-        <label class="field"
-          ><span>Dia</span
-          ><input type="date" name="day" [ngModel]="day()" (ngModelChange)="go($event, doctor)"
-        /></label>
-        <button
-          class="btn btn-secondary btn-small"
-          type="button"
-          (click)="shift(1)"
-          aria-label="Dia seguinte"
-        >
-          →
-        </button>
-        <button class="btn btn-secondary btn-small" type="button" (click)="go(today, doctor)">
-          Hoje
-        </button>
-        <label class="field"
-          ><span>Médico</span>
-          <select name="doctor" [ngModel]="doctor" (ngModelChange)="go(day(), $event)">
-            <option value="">Todos</option>
-            @for (d of doctors(); track d.id) {
-              <option [value]="d.id">{{ d.fullName }}</option>
-            }
-          </select>
-        </label>
-        <label class="check-inline">
-          <input
-            type="checkbox"
-            name="hideClosed"
-            [ngModel]="hideClosed()"
-            (ngModelChange)="hideClosed.set($event)"
-          />
-          Esconder canceladas e faltas
-        </label>
-      </div>
-
-      @if (error(); as message) {
-        <div class="alert alert-error" role="alert">{{ message }}</div>
-      }
-      <div class="card table-card">
-        @if (appointments(); as list) {
-          @if (visible().length === 0) {
-            <p class="empty">Sem marcações neste dia.</p>
-          } @else {
-            <div class="table-scroll">
-              <table class="table">
-                <thead>
-                  <tr>
-                    <th scope="col">Hora</th>
-                    <th scope="col">Paciente</th>
-                    <th scope="col">Médico</th>
-                    <th scope="col">Tipo</th>
-                    <th scope="col">Estado</th>
-                    <th scope="col"><span class="visually-hidden">Acções</span></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (a of visible(); track a.id) {
-                    <tr>
-                      <td>
-                        <strong>{{ hhmm(a.startTime) }}</strong
-                        ><span class="subtext">até {{ hhmm(a.endTime) }}</span>
-                      </td>
-                      <td>
-                        {{ a.patientName
-                        }}<span class="subtext"
-                          >Processo {{ a.patientRecordNumber
-                          }}{{ a.patientPhone ? ' · ' + a.patientPhone : '' }}</span
-                        >
-                      </td>
-                      <td>{{ a.doctorName }}</td>
-                      <td>{{ types[a.type] }}</td>
-                      <td>
-                        <span class="badge appt-{{ a.status }}">{{ statuses[a.status] }}</span>
-                      </td>
-                      <td class="actions">
-                        <a class="btn btn-small btn-secondary" [routerLink]="['appointments', a.id]"
-                          >Abrir</a
-                        >
-                      </td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            </div>
-            <p class="muted total">{{ summary() }}</p>
-          }
-        } @else if (!error()) {
-          <p class="empty" role="status">A carregar…</p>
-        }
-      </div>
-    </section>
-  `,
+  imports: [FormsModule, RouterLink, DatePipe, TablePager],
+  templateUrl: './agenda-day.html',
+  styleUrl: './agenda-day.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AgendaDay implements OnInit {
@@ -188,12 +68,119 @@ export class AgendaDay implements OnInit {
       : list;
   });
 
-  protected readonly summary = computed(() => {
+  /** Contadores do dia (sempre sobre todas as marcações, mesmo com o filtro activo). */
+  protected readonly counts = computed(() => {
     const list = this.appointments() ?? [];
-    const pending = list.filter((a) => a.status === 'SCHEDULED' || a.status === 'CONFIRMED');
-    const arrived = list.filter((a) => a.status === 'CHECKED_IN');
-    return `${list.length} marcação(ões): ${pending.length} por atender, ${arrived.length} chegada(s).`;
+    return {
+      total: list.length,
+      pending: list.filter((a) => isPending(a.status)).length,
+      arrived: list.filter((a) => a.status === 'CHECKED_IN').length,
+      closed: list.filter((a) => a.status === 'NO_SHOW' || a.status === 'CANCELLED').length,
+    };
   });
+
+  /** Paginação no ecrã: o dia vem todo do servidor (os contadores contam todas as marcações). */
+  protected readonly pageIndex = signal(0);
+  protected readonly pageSize = signal(10);
+  protected readonly page = computed<Page<Appointment>>(() => {
+    const all = this.visible();
+    const size = this.pageSize();
+    const totalPages = Math.max(1, Math.ceil(all.length / size));
+    const index = Math.min(this.pageIndex(), totalPages - 1);
+    return {
+      content: all.slice(index * size, index * size + size),
+      page: index,
+      size,
+      totalElements: all.length,
+      totalPages,
+    };
+  });
+
+  protected setPageSize(size: number): void {
+    this.pageSize.set(size);
+    this.pageIndex.set(0);
+  }
+
+  protected setHideClosed(value: boolean): void {
+    this.hideClosed.set(value);
+    this.pageIndex.set(0);
+  }
+
+  protected readonly isToday = computed(() => this.day() === this.today);
+  /** Marcação em que está a acontecer agora (só no dia de hoje). */
+  protected readonly nowId = computed(() => {
+    if (!this.isToday()) return null;
+    const now = new Date();
+    const minutes = now.getHours() * 60 + now.getMinutes();
+    const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+    return (
+      this.page().content.find((a) => toMin(a.startTime) <= minutes && minutes < toMin(a.endTime))
+        ?.id ?? null
+    );
+  });
+
+  protected readonly busyId = signal<string | null>(null);
+  protected readonly notice = signal<{ text: string; episodeId?: string | null } | null>(null);
+
+  /** A falta só se regista depois da hora marcada (como no detalhe da marcação). */
+  protected started(a: Appointment): boolean {
+    const [y, m, d] = a.date.split('-').map(Number);
+    const [h, min] = a.startTime.split(':').map(Number);
+    return new Date(y, m - 1, d, h, min) <= new Date();
+  }
+
+  protected pending(a: Appointment): boolean {
+    return isPending(a.status);
+  }
+
+  protected confirm(a: Appointment): void {
+    this.act(a, this.scheduling.confirm(a.id), () => `Marcação de ${a.patientName} confirmada.`);
+  }
+
+  protected checkIn(a: Appointment): void {
+    this.act(
+      a,
+      this.scheduling.checkIn(a.id),
+      () => `Chegada de ${a.patientName} registada: o episódio foi aberto.`,
+    );
+  }
+
+  protected noShow(a: Appointment): void {
+    this.act(a, this.scheduling.noShow(a.id), () => `Falta de ${a.patientName} registada.`);
+  }
+
+  /** Clique na linha abre a marcação (excepto nos botões e ligações). */
+  protected open(a: Appointment, event: MouseEvent): void {
+    if ((event.target as HTMLElement).closest('a, button')) return;
+    void this.router.navigate(['appointments', a.id], { relativeTo: this.route });
+  }
+
+  /** "Ana Maria Silva" → "AS". */
+  protected initials(name: string): string {
+    const parts = name.trim().split(/\s+/);
+    return (
+      (parts[0]?.[0] ?? '') + (parts.length > 1 ? parts[parts.length - 1][0] : '')
+    ).toUpperCase();
+  }
+
+  private act(a: Appointment, request: Observable<Appointment>, text: () => string): void {
+    this.busyId.set(a.id);
+    this.error.set(null);
+    this.notice.set(null);
+    request.subscribe({
+      next: (updated) => {
+        this.busyId.set(null);
+        this.appointments.update((list) =>
+          (list ?? []).map((x) => (x.id === updated.id ? updated : x)),
+        );
+        this.notice.set({ text: text(), episodeId: updated.episodeId });
+      },
+      error: (err: unknown) => {
+        this.busyId.set(null);
+        this.error.set(toApiError(err).message);
+      },
+    });
+  }
 
   ngOnInit(): void {
     this.day.set(this.date() || this.today);
@@ -224,7 +211,9 @@ export class AgendaDay implements OnInit {
   }
 
   private load(): void {
+    this.pageIndex.set(0);
     this.error.set(null);
+    this.notice.set(null);
     this.appointments.set(null);
     this.scheduling
       .appointments({ from: this.day(), to: this.day(), doctorId: this.doctor || null, size: 200 })
