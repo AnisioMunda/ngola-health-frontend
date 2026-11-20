@@ -1,0 +1,114 @@
+/* Registo e edição de pacientes: o resto vem dos estilos globais de formulário por passos. */
+.back-btn {
+  margin-bottom: 0.6rem;
+}
+
+/* Na edição: quem é o doente. */
+.identity {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.55rem 0.9rem 0.55rem 0.55rem;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 99px;
+
+  > span:last-child {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+  }
+
+  strong {
+    color: var(--card-text);
+    font-size: 0.85rem;
+  }
+
+  small {
+    color: var(--card-muted);
+    font-size: 0.72rem;
+  }
+}
+
+.avatar {
+  display: grid;
+  width: 2.3rem;
+  height: 2.3rem;
+  place-items: center;
+  color: #2f6aa8;
+  background: #e8f1fb;
+  border-radius: 50%;
+  font-size: 0.76rem;
+  font-weight: 750;
+
+  &--female {
+    color: #a3456b;
+    background: #fbeaf1;
+  }
+}
+
+.record {
+  padding: 0.05rem 0.35rem;
+  color: #40545b;
+  background: #f1f5f4;
+  border-radius: 0.35rem;
+  font-size: 0.72rem;
+}
+
+/* Grupo sanguíneo em botões (como no modelo): um clique, sem abrir listas. */
+.blood-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-bottom: 1.1rem;
+}
+
+.blood-option {
+  min-width: 3.1rem;
+  min-height: 2.4rem;
+  padding: 0.35rem 0.7rem;
+  color: #40545b;
+  background: #fff;
+  border: 1px solid var(--btn-border);
+  border-radius: var(--btn-radius);
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    color 150ms ease,
+    background 150ms ease,
+    border-color 150ms ease;
+
+  &:hover:not(.selected) {
+    border-color: #e6b3b3;
+    background: #fff7f7;
+  }
+
+  &.selected {
+    color: #b23a3a;
+    background: #fdeeee;
+    border-color: #e9a7a7;
+    box-shadow: 0 0 0 3px rgba(178, 58, 58, 0.1);
+  }
+
+  &--unknown {
+    font-weight: 600;
+
+    &.selected {
+      color: #40545b;
+      background: #f1f5f4;
+      border-color: #c9d6d3;
+      box-shadow: none;
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--card-accent);
+    outline-offset: 2px;
+  }
+}
+
+.duplicates {
+  flex-direction: column;
+}

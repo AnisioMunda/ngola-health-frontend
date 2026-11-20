@@ -1,18 +1,34 @@
-<section class="page narrow">
+<section class="page narrow patient-form">
   <header class="page-header">
     <div>
-      <a class="btn-link back" [routerLink]="isEdit() ? ['/patients', id()] : '/patients'"
-        >← Voltar</a
+      <a
+        class="btn btn-small btn-secondary back-btn"
+        [routerLink]="isEdit() ? ['/patients', id()] : '/patients'"
       >
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12 5-5 5 5 5" /></svg>
+        Voltar
+      </a>
       <h1>{{ isEdit() ? 'Editar ficha' : 'Registar paciente' }}</h1>
-      @if (original(); as p) {
+      @if (!isEdit()) {
         <p class="muted">
-          Processo <code>{{ p.recordNumber }}</code>
+          Preencha os três passos. Só os campos com * são obrigatórios; o número de processo é
+          atribuído automaticamente.
         </p>
-      } @else if (!isEdit()) {
-        <p class="muted">O número de processo é atribuído automaticamente.</p>
       }
     </div>
+    @if (original(); as p) {
+      <div class="identity">
+        <span class="avatar" [class.avatar--female]="p.gender === 'FEMALE'" aria-hidden="true">{{
+          initials(p.fullName)
+        }}</span>
+        <span>
+          <strong>{{ p.fullName }}</strong>
+          <small
+            >Processo <code class="record">{{ p.recordNumber }}</code></small
+          >
+        </span>
+      </div>
+    }
   </header>
 
   @if (loading()) {
@@ -21,12 +37,62 @@
     <div class="alert alert-error" role="alert">{{ error() }}</div>
   } @else {
     <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
-      <fieldset class="card">
-        <legend>Identificação</legend>
+      <!-- Passos: como no modelo, mas com o estado de cada um (completo / com erros). -->
+      <nav class="form-steps" aria-label="Passos do formulário">
+        @for (s of steps; track s.id; let i = $index) {
+          <button
+            type="button"
+            class="form-step"
+            [class.active]="step() === s.id"
+            [class.done]="stepDone(s.id) && step() !== s.id"
+            [class.has-error]="stepHasErrors(s.id)"
+            [attr.aria-current]="step() === s.id ? 'step' : null"
+            (click)="goToStep(s.id)"
+          >
+            <span class="form-step__number" aria-hidden="true">
+              @if (stepHasErrors(s.id)) {
+                !
+              } @else if (stepDone(s.id) && step() !== s.id) {
+                <svg viewBox="0 0 20 20"><path d="m5 10.5 3.2 3L15 7" /></svg>
+              } @else {
+                {{ i + 1 }}
+              }
+            </span>
+            <span class="form-step__text">
+              <strong>{{ s.label }}</strong>
+              <small>{{ stepHasErrors(s.id) ? 'Tem campos a corrigir' : s.hint }}</small>
+            </span>
+          </button>
+        }
+      </nav>
+
+      <!-- 1. Dados pessoais -->
+      <section
+        class="card form-card"
+        [hidden]="step() !== 'personal'"
+        aria-labelledby="step-personal"
+      >
+        <header class="form-card__header">
+          <span class="form-card__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <circle cx="12" cy="8" r="4" />
+              <path d="M4 21c0-4 3.6-7 8-7s8 3 8 7" />
+            </svg>
+          </span>
+          <div>
+            <h2 id="step-personal">Dados pessoais</h2>
+            <p>Confirme o nome e a data de nascimento num documento de identificação.</p>
+          </div>
+        </header>
         <div class="grid">
           <label class="field span-2">
             <span>Nome completo *</span>
-            <input formControlName="fullName" autocomplete="off" maxlength="200" />
+            <input
+              formControlName="fullName"
+              autocomplete="off"
+              maxlength="200"
+              placeholder="Ex.: Maria João Santos"
+            />
             @if (errorFor('fullName'); as msg) {
               <small class="field-error">{{ msg }}</small>
             }
@@ -60,26 +126,46 @@
             />
             @if (errorFor('nationalId'); as msg) {
               <small class="field-error">{{ msg }}</small>
+            } @else {
+              <small class="field-hint"
+                >9 dígitos, 2 letras e 3 dígitos (ou NIF de 10 dígitos)</small
+              >
             }
           </label>
           <label class="field">
             <span>Cartão de saúde</span>
-            <input formControlName="healthCardNumber" autocomplete="off" maxlength="30" />
-          </label>
-          <label class="field">
-            <span>Grupo sanguíneo</span>
-            <select formControlName="bloodType">
-              <option value="">Desconhecido</option>
-              @for (b of bloodTypes; track b) {
-                <option [value]="b">{{ b }}</option>
-              }
-            </select>
+            <input
+              formControlName="healthCardNumber"
+              autocomplete="off"
+              maxlength="30"
+              placeholder="Ex.: SNS-2026-00001"
+            />
+            @if (errorFor('healthCardNumber'); as msg) {
+              <small class="field-error">{{ msg }}</small>
+            }
           </label>
         </div>
-      </fieldset>
+      </section>
 
-      <fieldset class="card">
-        <legend>Contactos e morada</legend>
+      <!-- 2. Contactos e morada -->
+      <section
+        class="card form-card"
+        [hidden]="step() !== 'contact'"
+        aria-labelledby="step-contact"
+      >
+        <header class="form-card__header">
+          <span class="form-card__icon form-card__icon--blue" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path
+                d="M4 5.5A1.5 1.5 0 0 1 5.5 4h2.2l1.6 4-2 1.3a10 10 0 0 0 4.4 4.4l1.3-2 4 1.6v2.2A1.5 1.5 0 0 1 15.5 17 12.5 12.5 0 0 1 4 5.5Z"
+              />
+            </svg>
+          </span>
+          <div>
+            <h2 id="step-contact">Contactos e morada</h2>
+            <p>Para avisos de consultas e resultados, e para contactar a família.</p>
+          </div>
+        </header>
         <div class="grid">
           <label class="field">
             <span>Telefone</span>
@@ -90,33 +176,31 @@
           </label>
           <label class="field">
             <span>Correio electrónico</span>
-            <input formControlName="email" type="email" />
+            <input formControlName="email" type="email" placeholder="nome@exemplo.ao" />
             @if (errorFor('email'); as msg) {
               <small class="field-error">{{ msg }}</small>
             }
           </label>
           <label class="field span-2">
             <span>Morada</span>
-            <input formControlName="address" maxlength="500" />
+            <input formControlName="address" maxlength="500" placeholder="Rua, número, bairro" />
           </label>
           <label class="field">
             <span>Província</span>
-            <input formControlName="province" list="patient-provinces" />
-            <datalist id="patient-provinces">
+            <select formControlName="province">
+              <option value="">Seleccione…</option>
               @for (p of provinces; track p) {
-                <option [value]="p"></option>
+                <option [value]="p">{{ p }}</option>
               }
-            </datalist>
+            </select>
           </label>
           <label class="field">
             <span>Município</span>
-            <input formControlName="municipality" maxlength="100" />
+            <input formControlName="municipality" maxlength="100" placeholder="Ex.: Ingombota" />
           </label>
         </div>
-      </fieldset>
 
-      <fieldset class="card">
-        <legend>Contacto de emergência</legend>
+        <h3 class="form-subsection">Contacto de emergência</h3>
         <div class="grid">
           <label class="field">
             <span>Nome</span>
@@ -127,36 +211,93 @@
             <input
               formControlName="emergencyContactRelationship"
               maxlength="50"
-              placeholder="Mãe, cônjuge…"
+              placeholder="Mãe, cônjuge, irmão…"
             />
           </label>
           <label class="field">
             <span>Telefone</span>
-            <input formControlName="emergencyContactPhone" type="tel" />
+            <input
+              formControlName="emergencyContactPhone"
+              type="tel"
+              placeholder="+244 923 000 000"
+            />
             @if (errorFor('emergencyContactPhone'); as msg) {
               <small class="field-error">{{ msg }}</small>
             }
           </label>
         </div>
-      </fieldset>
+      </section>
 
-      <fieldset class="card">
-        <legend>Informação clínica de base</legend>
+      <!-- 3. Informação clínica -->
+      <section
+        class="card form-card"
+        [hidden]="step() !== 'clinical'"
+        aria-labelledby="step-clinical"
+      >
+        <header class="form-card__header">
+          <span class="form-card__icon form-card__icon--rose" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10Z" />
+              <path d="M9 12h6m-3-3v6" />
+            </svg>
+          </span>
+          <div>
+            <h2 id="step-clinical">Informação clínica de base</h2>
+            <p>Informação que a equipa deve ver logo ao abrir a ficha.</p>
+          </div>
+        </header>
+
+        <div class="field">
+          <span id="blood-label">Grupo sanguíneo</span>
+          <div class="blood-grid" role="radiogroup" aria-labelledby="blood-label">
+            @for (b of bloodTypes; track b) {
+              <button
+                type="button"
+                class="blood-option"
+                role="radio"
+                [attr.aria-checked]="form.controls.bloodType.value === b"
+                [class.selected]="form.controls.bloodType.value === b"
+                (click)="setBloodType(b)"
+              >
+                {{ b }}
+              </button>
+            }
+            <button
+              type="button"
+              class="blood-option blood-option--unknown"
+              role="radio"
+              [attr.aria-checked]="!form.controls.bloodType.value"
+              [class.selected]="!form.controls.bloodType.value"
+              (click)="setBloodType('')"
+            >
+              Desconhecido
+            </button>
+          </div>
+        </div>
+
         <div class="grid">
-          <label class="field span-2">
+          <label class="field">
             <span>Alergias</span>
-            <textarea formControlName="allergies" rows="2" placeholder="Ex.: penicilina"></textarea>
+            <textarea
+              formControlName="allergies"
+              rows="3"
+              placeholder="Medicamentos, alimentos… (ex.: penicilina)"
+            ></textarea>
           </label>
-          <label class="field span-2">
+          <label class="field">
             <span>Doenças crónicas</span>
-            <textarea formControlName="chronicConditions" rows="2"></textarea>
+            <textarea
+              formControlName="chronicConditions"
+              rows="3"
+              placeholder="Ex.: diabetes, hipertensão, asma"
+            ></textarea>
           </label>
           <label class="field span-2">
             <span>Observações</span>
-            <textarea formControlName="notes" rows="3"></textarea>
+            <textarea formControlName="notes" rows="3" placeholder="Outras notas úteis"></textarea>
           </label>
         </div>
-      </fieldset>
+      </section>
 
       @if (duplicates(); as found) {
         <div class="alert alert-warning duplicates" role="alertdialog" aria-labelledby="dup-title">
@@ -188,14 +329,42 @@
       }
 
       @if (!duplicates()) {
-        <div class="form-actions">
-          <a class="btn btn-secondary" [routerLink]="isEdit() ? ['/patients', id()] : '/patients'"
-            >Cancelar</a
-          >
-          <button class="btn btn-primary" type="submit" [disabled]="saving()">
-            {{ saving() ? 'A guardar…' : isEdit() ? 'Guardar alterações' : 'Registar paciente' }}
-          </button>
-        </div>
+        <footer class="form-footer">
+          <div class="form-footer__nav">
+            <button
+              class="btn btn-secondary"
+              type="button"
+              [disabled]="stepIndex() === 0"
+              (click)="nextStep(-1)"
+            >
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12 5-5 5 5 5" /></svg>
+              Anterior
+            </button>
+            <button
+              class="btn btn-secondary"
+              type="button"
+              [disabled]="stepIndex() === steps.length - 1"
+              (click)="nextStep(1)"
+            >
+              Seguinte
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 5 5 5-5 5" /></svg>
+            </button>
+          </div>
+          <div class="form-footer__actions">
+            <a class="btn btn-secondary" [routerLink]="isEdit() ? ['/patients', id()] : '/patients'"
+              >Cancelar</a
+            >
+            <button class="btn btn-primary" type="submit" [disabled]="saving()">
+              @if (saving()) {
+                <span class="btn-spinner" aria-hidden="true"></span>
+                {{ checkingDuplicates() ? 'A verificar duplicados…' : 'A guardar…' }}
+              } @else {
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 10.5 3.2 3L15 7" /></svg>
+                {{ isEdit() ? 'Guardar alterações' : 'Registar paciente' }}
+              }
+            </button>
+          </div>
+        </footer>
       }
     </form>
   }

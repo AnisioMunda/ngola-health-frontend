@@ -103,4 +103,40 @@ describe('PatientForm', () => {
     expect(c.form.controls.nationalId.invalid).toBe(true);
     expect(c.form.controls.birthDate.hasError('future')).toBe(true);
   });
+
+  it('ao guardar com erros, volta ao passo onde estão e marca-o', () => {
+    const fixture = create();
+    const el = fixture.nativeElement as HTMLElement;
+    const steps = () => [...el.querySelectorAll<HTMLButtonElement>('.form-step')];
+    // Vai para o último passo e tenta registar sem os dados pessoais.
+    steps()[2].click();
+    fixture.detectChanges();
+    expect(steps()[2].classList).toContain('active');
+    el.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+    fixture.detectChanges();
+
+    expect(service.possibleDuplicates).not.toHaveBeenCalled();
+    expect(steps()[0].classList).toContain('active');
+    expect(steps()[0].classList).toContain('has-error');
+    expect(steps()[0].textContent).toContain('Tem campos a corrigir');
+    const personal = el.querySelector<HTMLElement>('[aria-labelledby="step-personal"]')!;
+    expect(personal.hidden).toBe(false);
+  });
+
+  it('o grupo sanguíneo escolhe-se com um clique e pode voltar a desconhecido', () => {
+    const fixture = create();
+    const el = fixture.nativeElement as HTMLElement;
+    const c = fixture.componentInstance;
+    const option = (label: string) =>
+      [...el.querySelectorAll<HTMLButtonElement>('.blood-option')].find(
+        (b) => b.textContent?.trim() === label,
+      )!;
+    option('O+').click();
+    fixture.detectChanges();
+    expect(c.form.controls.bloodType.value).toBe('O+');
+    expect(option('O+').getAttribute('aria-checked')).toBe('true');
+    option('Desconhecido').click();
+    fixture.detectChanges();
+    expect(c.form.controls.bloodType.value).toBe('');
+  });
 });
