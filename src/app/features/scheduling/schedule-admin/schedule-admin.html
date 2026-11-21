@@ -1,0 +1,370 @@
+<section class="page schedules">
+  <a class="btn btn-small btn-secondary back-btn" routerLink="..">
+    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12 5-5 5 5 5" /></svg>
+    Agenda
+  </a>
+
+  <header class="page-header">
+    <div>
+      <h1>Horários e ausências</h1>
+      <p class="muted">
+        Dias e horas de consulta de cada médico, e ausências nos próximos 90 dias.
+      </p>
+    </div>
+    <div class="header-actions">
+      @if (canBlock()) {
+        <button
+          class="btn btn-secondary"
+          type="button"
+          [class.is-open]="panel() === 'block'"
+          (click)="togglePanel('block')"
+        >
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <circle cx="10" cy="10" r="7" />
+            <path d="m5.5 14.5 9-9" />
+          </svg>
+          Registar ausência
+        </button>
+      }
+      @if (canManage()) {
+        <button class="btn btn-primary" type="button" (click)="togglePanel('schedule')">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" /></svg>
+          Novo horário
+        </button>
+      }
+    </div>
+  </header>
+
+  <!-- Filtro por médico: a mesma pesquisa da marcação. -->
+  <div class="card filter-card">
+    @if (doctorOf(doctor()); as d) {
+      <div class="field">
+        <span>A mostrar</span>
+        <app-picked-card
+          [title]="d.fullName"
+          [subtitle]="d.specialty ?? 'Medicina geral'"
+          tone="teal"
+          (change)="filterBy('')"
+        />
+      </div>
+    } @else {
+      <app-doctor-picker
+        label="Filtrar por médico (a mostrar todos)"
+        [doctors]="doctors()"
+        [limit]="4"
+        (picked)="filterBy($event.id)"
+      />
+    }
+  </div>
+
+  @if (message(); as m) {
+    <div class="alert alert-success" role="status">{{ m }}</div>
+  }
+  @if (error(); as e) {
+    <div class="alert alert-error" role="alert">{{ e }}</div>
+  }
+  @if (affected().length > 0) {
+    <div class="alert alert-warning affected" role="status">
+      <strong
+        >Há {{ affected().length }} marcação(ões) no período da ausência. Não foram canceladas:
+        contacte os doentes e remarque.</strong
+      >
+      <ul>
+        @for (a of affected(); track a.id) {
+          <li>
+            <a [routerLink]="['../appointments', a.id]"
+              >{{ hhmm(a.startTime) }} — {{ a.patientName }}</a
+            >
+            {{ a.patientPhone ? '(' + a.patientPhone + ')' : '' }}
+          </li>
+        }
+      </ul>
+    </div>
+  }
+
+  <!-- Novo horário -->
+  @if (panel() === 'schedule' && canManage()) {
+    <form class="card form-card" (ngSubmit)="createSchedule()">
+      <header class="form-card__header">
+        <span class="form-card__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 7v5l3 2" />
+          </svg>
+        </span>
+        <div>
+          <h2>Novo horário</h2>
+          <p>Um dia da semana, com as horas de consulta e a duração de cada vaga.</p>
+        </div>
+      </header>
+
+      <div class="field">
+        @if (doctorOf(form.doctorId); as d) {
+          <span>Médico *</span>
+          <app-picked-card
+            [title]="d.fullName"
+            [subtitle]="d.specialty ?? 'Medicina geral'"
+            tone="teal"
+            (change)="form.doctorId = ''"
+          />
+        } @else {
+          <app-doctor-picker
+            label="Médico *"
+            [doctors]="doctors()"
+            (picked)="form.doctorId = $event.id"
+          />
+        }
+      </div>
+
+      <div class="field section-gap">
+        <span id="day-label">Dia da semana *</span>
+        <div class="chip-options" role="radiogroup" aria-labelledby="day-label">
+          @for (d of dayKeys; track d) {
+            <button
+              type="button"
+              role="radio"
+              class="chip-option"
+              [class.selected]="form.dayOfWeek === d"
+              [attr.aria-checked]="form.dayOfWeek === d"
+              [title]="days[d]"
+              (click)="form.dayOfWeek = d"
+            >
+              {{ days[d].slice(0, 3) }}
+            </button>
+          }
+        </div>
+      </div>
+
+      <div class="grid section-gap">
+        <label class="field"
+          ><span>Início *</span
+          ><input type="time" name="sStart" [(ngModel)]="form.startTime" required
+        /></label>
+        <label class="field"
+          ><span>Fim *</span><input type="time" name="sEnd" [(ngModel)]="form.endTime" required
+        /></label>
+        <label class="field"
+          ><span>Doentes por vaga</span
+          ><input type="number" name="sCap" min="1" max="20" [(ngModel)]="form.capacity"
+        /></label>
+      </div>
+
+      <div class="field section-gap">
+        <span id="slot-label">Duração de cada vaga</span>
+        <div class="chip-options" role="radiogroup" aria-labelledby="slot-label">
+          @for (m of slotOptions; track m) {
+            <button
+              type="button"
+              role="radio"
+              class="chip-option"
+              [class.selected]="+form.slotMinutes === m"
+              [attr.aria-checked]="+form.slotMinutes === m"
+              (click)="form.slotMinutes = m"
+            >
+              {{ m }} min
+            </button>
+          }
+        </div>
+      </div>
+
+      <p class="preview">
+        <svg viewBox="0 0 20 20" aria-hidden="true">
+          <circle cx="10" cy="10" r="7" />
+          <path d="M10 6.5v4l2.5 1.5" />
+        </svg>
+        {{ preview() }}
+      </p>
+
+      <div class="form-actions">
+        <button class="btn btn-secondary" type="button" (click)="panel.set(null)">Cancelar</button>
+        <button class="btn btn-primary" type="submit" [disabled]="busy() || !form.doctorId">
+          Criar horário
+        </button>
+      </div>
+    </form>
+  }
+
+  <!-- Registar ausência -->
+  @if (panel() === 'block' && canBlock()) {
+    <form class="card form-card" (ngSubmit)="createBlock()">
+      <header class="form-card__header">
+        <span class="form-card__icon form-card__icon--rose" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="9" />
+            <path d="m6.5 17.5 11-11" />
+          </svg>
+        </span>
+        <div>
+          <h2>Registar ausência</h2>
+          <p>
+            As vagas do período deixam de estar disponíveis. As marcações que já existem mantêm-se e
+            aparecem para remarcar.
+          </p>
+        </div>
+      </header>
+
+      @if (canManage()) {
+        <div class="field">
+          @if (doctorOf(blockForm.doctorId); as d) {
+            <span>Médico *</span>
+            <app-picked-card
+              [title]="d.fullName"
+              [subtitle]="d.specialty ?? 'Medicina geral'"
+              tone="teal"
+              (change)="blockForm.doctorId = ''"
+            />
+          } @else {
+            <app-doctor-picker
+              label="Médico *"
+              [doctors]="doctors()"
+              (picked)="blockForm.doctorId = $event.id"
+            />
+          }
+        </div>
+      }
+
+      <div class="grid section-gap">
+        <label class="field"
+          ><span>Data *</span
+          ><input type="date" name="bDate" [min]="today" [(ngModel)]="blockForm.date" required
+        /></label>
+        <label class="switch">
+          <input type="checkbox" name="bAllDay" [(ngModel)]="blockForm.allDay" />
+          <span class="switch__track" aria-hidden="true"></span>
+          Dia inteiro
+        </label>
+        @if (!blockForm.allDay) {
+          <label class="field"
+            ><span>Das</span><input type="time" name="bStart" [(ngModel)]="blockForm.startTime"
+          /></label>
+          <label class="field"
+            ><span>Às</span><input type="time" name="bEnd" [(ngModel)]="blockForm.endTime"
+          /></label>
+        }
+        <label class="field span-2"
+          ><span>Motivo *</span
+          ><input
+            name="bReason"
+            [(ngModel)]="blockForm.reason"
+            maxlength="200"
+            placeholder="Ex.: formação, férias, consulta externa"
+        /></label>
+      </div>
+
+      <div class="form-actions">
+        <button class="btn btn-secondary" type="button" (click)="panel.set(null)">Cancelar</button>
+        <button
+          class="btn btn-primary"
+          type="submit"
+          [disabled]="busy() || (canManage() && !blockForm.doctorId)"
+        >
+          Registar ausência
+        </button>
+      </div>
+    </form>
+  }
+
+  <!-- Horários semanais, por médico (como no modelo) -->
+  <h2 class="section-title">Horários semanais</h2>
+  @if (groups().length === 0) {
+    <div class="card empty-state">
+      <svg viewBox="0 0 48 48" aria-hidden="true">
+        <rect x="6" y="6" width="36" height="36" rx="4" />
+        <path d="M6 16h36M16 3v6M32 3v6M16 26h16M16 33h10" />
+      </svg>
+      <p>Nenhum horário activo{{ doctor() ? ' para este médico' : '' }}.</p>
+      @if (canManage()) {
+        <button class="btn btn-primary" type="button" (click)="panel.set('schedule')">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" /></svg>
+          Configurar horário
+        </button>
+      }
+    </div>
+  }
+  @for (g of groups(); track g.doctorId) {
+    <article class="card doctor-card">
+      <header class="doctor-card__header">
+        <span class="avatar" aria-hidden="true">{{ initials(g.doctorName) }}</span>
+        <span class="doctor-card__name">
+          <strong>{{ g.doctorName }}</strong>
+          <small>{{ g.specialty ?? 'Medicina geral' }}</small>
+        </span>
+        <span class="count">{{ g.count }} horário(s)</span>
+      </header>
+      <div class="week">
+        @for (d of g.days; track d.day) {
+          <div class="week__day" [class.has]="d.schedules.length > 0">
+            <span class="week__label">{{ days[d.day].slice(0, 3) }}</span>
+            @for (s of d.schedules; track s.id) {
+              <div class="block">
+                <strong>{{ hhmm(s.startTime) }}–{{ hhmm(s.endTime) }}</strong>
+                <small>{{ s.slotsPerDay }} × {{ s.slotMinutes }} min</small>
+                @if (s.capacity > 1) {
+                  <small>{{ s.capacity }} por vaga</small>
+                }
+                @if (canManage()) {
+                  <button
+                    class="block__remove"
+                    type="button"
+                    [disabled]="busy()"
+                    (click)="deactivate(s)"
+                    title="Desactivar horário"
+                    [attr.aria-label]="
+                      'Desactivar horário de ' + days[s.dayOfWeek] + ', ' + hhmm(s.startTime)
+                    "
+                  >
+                    <svg viewBox="0 0 20 20" aria-hidden="true">
+                      <path d="m6 6 8 8M14 6l-8 8" />
+                    </svg>
+                  </button>
+                }
+              </div>
+            } @empty {
+              <span class="week__none">—</span>
+            }
+          </div>
+        }
+      </div>
+    </article>
+  }
+
+  <!-- Ausências -->
+  <h2 class="section-title">Ausências <small>próximos 90 dias</small></h2>
+  <div class="card absences">
+    @if (blocks().length === 0) {
+      <p class="absences__empty">Nenhuma ausência registada.</p>
+    } @else {
+      <ul>
+        @for (b of blocks(); track b.id) {
+          <li class="absence">
+            <span class="leaf" aria-hidden="true">
+              <small>{{ b.date | date: 'MMM' }}</small>
+              <strong>{{ b.date | date: 'dd' }}</strong>
+            </span>
+            <span class="absence__text">
+              <strong>{{ b.doctorName }}</strong>
+              <small>
+                {{ b.date | date: 'EEEE' }} ·
+                {{ b.allDay ? 'dia inteiro' : hhmm(b.startTime) + '–' + hhmm(b.endTime) }} ·
+                {{ b.reason }}
+              </small>
+            </span>
+            <span class="tag" [class.tag--partial]="!b.allDay">{{
+              b.allDay ? 'Dia inteiro' : 'Parcial'
+            }}</span>
+            @if (canRemove(b)) {
+              <button
+                class="btn btn-small btn-secondary"
+                type="button"
+                [disabled]="busy()"
+                (click)="removeBlock(b)"
+              >
+                Remover
+              </button>
+            }
+          </li>
+        }
+      </ul>
+    }
+  </div>
+</section>

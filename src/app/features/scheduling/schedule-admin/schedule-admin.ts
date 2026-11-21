@@ -6,12 +6,16 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
 import { AuthService } from '../../../core/auth/auth.service';
 import { ACCESS } from '../../../core/auth/roles';
 import { toApiError } from '../../../core/http/api-error';
+import { DoctorPicker } from '../../../shared/doctor-picker/doctor-picker';
+import { PickedCard } from '../../../shared/picked-card/picked-card';
+import { initialsOf } from '../../../shared/search-picker/search-picker';
 import { Doctor } from '../../episodes/data/episode.model';
 import { EpisodeService } from '../../episodes/data/episode.service';
 import {
@@ -28,247 +32,9 @@ import { SchedulingService } from '../data/scheduling.service';
 /** Horários semanais (administração/direcção) e ausências (também o próprio médico). */
 @Component({
   selector: 'app-schedule-admin',
-  imports: [FormsModule, RouterLink],
-  template: `
-    <section class="page">
-      <header class="page-header">
-        <div>
-          <a class="btn-link back" routerLink="..">← Agenda</a>
-          <h1>Horários e ausências</h1>
-        </div>
-      </header>
-
-      <div class="filters card">
-        <label class="field"
-          ><span>Médico</span>
-          <select name="doctor" [ngModel]="doctor()" (ngModelChange)="doctor.set($event); load()">
-            <option value="">Todos</option>
-            @for (d of doctors(); track d.id) {
-              <option [value]="d.id">{{ d.fullName }}</option>
-            }
-          </select>
-        </label>
-      </div>
-
-      @if (message(); as m) {
-        <div class="alert alert-success" role="status">{{ m }}</div>
-      }
-      @if (error(); as e) {
-        <div class="alert alert-error" role="alert">{{ e }}</div>
-      }
-      @if (affected().length > 0) {
-        <div class="alert alert-warning" role="status">
-          <p>
-            Há {{ affected().length }} marcação(ões) no período da ausência. Não foram canceladas:
-            contacte os pacientes e remarque.
-          </p>
-          <ul>
-            @for (a of affected(); track a.id) {
-              <li>
-                <a [routerLink]="['../appointments', a.id]"
-                  >{{ hhmm(a.startTime) }} — {{ a.patientName }}</a
-                >
-                {{ a.patientPhone ? '(' + a.patientPhone + ')' : '' }}
-              </li>
-            }
-          </ul>
-        </div>
-      }
-
-      <div class="card table-card">
-        <h2>Horários semanais</h2>
-        @if (schedules().length === 0) {
-          <p class="empty">Nenhum horário activo.</p>
-        } @else {
-          <div class="table-scroll">
-            <table class="table">
-              <thead>
-                <tr>
-                  <th scope="col">Médico</th>
-                  <th scope="col">Dia</th>
-                  <th scope="col">Horas</th>
-                  <th scope="col">Vagas</th>
-                  <th scope="col"><span class="visually-hidden">Acções</span></th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (s of schedules(); track s.id) {
-                  <tr>
-                    <td>{{ s.doctorName }}</td>
-                    <td>{{ days[s.dayOfWeek] }}</td>
-                    <td>{{ hhmm(s.startTime) }}–{{ hhmm(s.endTime) }}</td>
-                    <td>
-                      {{ s.slotsPerDay }} × {{ s.slotMinutes }} min<span class="subtext"
-                        >{{ s.capacity }} paciente(s) por vaga</span
-                      >
-                    </td>
-                    <td class="actions">
-                      @if (canManage()) {
-                        <button
-                          class="btn btn-small btn-secondary"
-                          type="button"
-                          [disabled]="busy()"
-                          (click)="deactivate(s)"
-                        >
-                          Desactivar
-                        </button>
-                      }
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
-        }
-      </div>
-
-      @if (canManage()) {
-        <form class="card" (ngSubmit)="createSchedule()">
-          <h2>Novo horário</h2>
-          <div class="grid">
-            <label class="field">
-              <span>Médico</span>
-              <select name="sDoctor" [(ngModel)]="form.doctorId" required>
-                <option value="">Seleccione…</option>
-                @for (d of doctors(); track d.id) {
-                  <option [value]="d.id">{{ d.fullName }}</option>
-                }
-              </select>
-            </label>
-            <label class="field">
-              <span>Dia da semana</span>
-              <select name="sDay" [(ngModel)]="form.dayOfWeek">
-                @for (d of dayKeys; track d) {
-                  <option [value]="d">{{ days[d] }}</option>
-                }
-              </select>
-            </label>
-            <label class="field"
-              ><span>Início</span
-              ><input type="time" name="sStart" [(ngModel)]="form.startTime" required
-            /></label>
-            <label class="field"
-              ><span>Fim</span><input type="time" name="sEnd" [(ngModel)]="form.endTime" required
-            /></label>
-            <label class="field"
-              ><span>Duração da vaga (min)</span
-              ><input type="number" name="sSlot" min="5" max="240" [(ngModel)]="form.slotMinutes"
-            /></label>
-            <label class="field"
-              ><span>Pacientes por vaga</span
-              ><input type="number" name="sCap" min="1" max="20" [(ngModel)]="form.capacity"
-            /></label>
-          </div>
-          <p class="muted">{{ preview() }}</p>
-          <div class="form-actions">
-            <button class="btn btn-primary" type="submit" [disabled]="busy() || !form.doctorId">
-              Criar horário
-            </button>
-          </div>
-        </form>
-      }
-
-      <div class="card table-card">
-        <h2>Ausências (próximos 90 dias)</h2>
-        @if (blocks().length === 0) {
-          <p class="empty">Nenhuma ausência registada.</p>
-        } @else {
-          <ul class="blocks">
-            @for (b of blocks(); track b.id) {
-              <li>
-                <span>
-                  <strong>{{ b.date.split('-').reverse().join('/') }}</strong>
-                  {{ b.allDay ? 'dia inteiro' : hhmm(b.startTime) + '–' + hhmm(b.endTime) }} ·
-                  {{ b.doctorName }} — {{ b.reason }}
-                </span>
-                @if (canRemove(b)) {
-                  <button
-                    class="btn btn-small btn-secondary"
-                    type="button"
-                    [disabled]="busy()"
-                    (click)="removeBlock(b)"
-                  >
-                    Remover
-                  </button>
-                }
-              </li>
-            }
-          </ul>
-        }
-      </div>
-
-      @if (canBlock()) {
-        <form class="card" (ngSubmit)="createBlock()">
-          <h2>Registar ausência</h2>
-          <div class="grid">
-            @if (canManage()) {
-              <label class="field">
-                <span>Médico</span>
-                <select name="bDoctor" [(ngModel)]="blockForm.doctorId" required>
-                  <option value="">Seleccione…</option>
-                  @for (d of doctors(); track d.id) {
-                    <option [value]="d.id">{{ d.fullName }}</option>
-                  }
-                </select>
-              </label>
-            }
-            <label class="field"
-              ><span>Data</span
-              ><input type="date" name="bDate" [min]="today" [(ngModel)]="blockForm.date" required
-            /></label>
-            <label class="check-inline">
-              <input type="checkbox" name="bAllDay" [(ngModel)]="blockForm.allDay" /> Dia inteiro
-            </label>
-            @if (!blockForm.allDay) {
-              <label class="field"
-                ><span>Das</span><input type="time" name="bStart" [(ngModel)]="blockForm.startTime"
-              /></label>
-              <label class="field"
-                ><span>Às</span><input type="time" name="bEnd" [(ngModel)]="blockForm.endTime"
-              /></label>
-            }
-            <label class="field span-2"
-              ><span>Motivo</span
-              ><input
-                name="bReason"
-                [(ngModel)]="blockForm.reason"
-                maxlength="200"
-                placeholder="Ex.: formação, férias"
-            /></label>
-          </div>
-          <div class="form-actions">
-            <button class="btn btn-primary" type="submit" [disabled]="busy()">
-              Registar ausência
-            </button>
-          </div>
-        </form>
-      }
-    </section>
-  `,
-  styles: `
-    .card {
-      margin-bottom: var(--space-4);
-    }
-    h2 {
-      font-size: 1rem;
-      margin: 0 0 var(--space-3);
-    }
-    .table-card h2 {
-      padding: var(--space-3) var(--space-4) 0;
-    }
-    .blocks {
-      list-style: none;
-      margin: 0;
-      padding: 0;
-    }
-    .blocks li {
-      display: flex;
-      justify-content: space-between;
-      gap: var(--space-3);
-      padding: var(--space-2) var(--space-4);
-      border-top: 1px solid var(--color-border);
-    }
-  `,
+  imports: [FormsModule, RouterLink, DatePipe, DoctorPicker, PickedCard],
+  templateUrl: './schedule-admin.html',
+  styleUrl: './schedule-admin.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ScheduleAdmin implements OnInit {
@@ -290,6 +56,46 @@ export class ScheduleAdmin implements OnInit {
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly message = signal<string | null>(null);
+
+  /** Formulários abertos a partir do cabeçalho (como o "Novo horário" do modelo). */
+  protected readonly panel = signal<'schedule' | 'block' | null>(null);
+  protected readonly slotOptions = [10, 15, 20, 30, 45, 60];
+  protected readonly initials = initialsOf;
+
+  /** Horários agrupados por médico, com a grelha da semana (como no modelo). */
+  protected readonly groups = computed(() => {
+    const byDoctor = new Map<string, Schedule[]>();
+    for (const s of this.schedules()) {
+      byDoctor.set(s.doctorId, [...(byDoctor.get(s.doctorId) ?? []), s]);
+    }
+    return [...byDoctor.entries()]
+      .map(([doctorId, list]) => ({
+        doctorId,
+        doctorName: list[0].doctorName,
+        specialty: this.doctorOf(doctorId)?.specialty ?? null,
+        count: list.length,
+        days: DAYS.map((day) => ({
+          day,
+          schedules: list
+            .filter((s) => s.dayOfWeek === day)
+            .sort((a, b) => a.startTime.localeCompare(b.startTime)),
+        })),
+      }))
+      .sort((a, b) => a.doctorName.localeCompare(b.doctorName));
+  });
+
+  protected doctorOf(id: string | null | undefined): Doctor | null {
+    return id ? (this.doctors().find((d) => d.id === id) ?? null) : null;
+  }
+
+  protected togglePanel(name: 'schedule' | 'block'): void {
+    this.panel.set(this.panel() === name ? null : name);
+  }
+
+  protected filterBy(doctorId: string): void {
+    this.doctor.set(doctorId);
+    this.load();
+  }
 
   protected form = {
     doctorId: '',
@@ -358,8 +164,10 @@ export class ScheduleAdmin implements OnInit {
         capacity: Number(this.form.capacity),
       })
       .subscribe({
-        next: (s) =>
-          this.done(`Horário criado: ${this.days[s.dayOfWeek]}, ${s.slotsPerDay} vagas.`),
+        next: (s) => {
+          this.done(`Horário criado: ${this.days[s.dayOfWeek]}, ${s.slotsPerDay} vagas.`);
+          this.panel.set(null);
+        },
         error: (err: unknown) => this.fail(err),
       });
   }
@@ -397,6 +205,7 @@ export class ScheduleAdmin implements OnInit {
           this.done('Ausência registada.');
           this.affected.set(b.affectedAppointments);
           this.blockForm.reason = '';
+          this.panel.set(null);
         },
         error: (err: unknown) => this.fail(err),
       });

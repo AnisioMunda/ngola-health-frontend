@@ -1,0 +1,453 @@
+/* Horários e ausências: médicos com a semana (como no modelo), formulários e ausências. */
+.back-btn {
+  margin-bottom: 1rem;
+}
+
+.header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+
+  .is-open {
+    color: #087264;
+    background: #f0f7f5;
+    border-color: #cde4de;
+  }
+}
+
+.filter-card {
+  margin-bottom: 1rem;
+}
+
+.affected {
+  flex-direction: column;
+
+  ul {
+    margin: 0;
+    padding-left: 1.2rem;
+  }
+
+  a {
+    color: #6b4a00;
+    font-weight: 650;
+    text-underline-offset: 2px;
+  }
+}
+
+.section-gap {
+  margin-top: 1rem;
+}
+
+/* Botões de escolha (dia da semana, duração). */
+.chip-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.chip-option {
+  min-width: 3.2rem;
+  min-height: 2.3rem;
+  padding: 0.35rem 0.75rem;
+  color: #40545b;
+  background: #fff;
+  border: 1px solid var(--btn-border);
+  border-radius: var(--btn-radius);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 650;
+  cursor: pointer;
+
+  &:hover:not(.selected) {
+    background: #f6f9f8;
+    border-color: #cbd8d6;
+  }
+
+  &.selected {
+    color: #fff;
+    background: var(--card-accent);
+    border-color: var(--card-accent);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--card-accent);
+    outline-offset: 2px;
+  }
+}
+
+.preview {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 1rem 0 0;
+  padding: 0.65rem 0.85rem;
+  color: #0e6f62;
+  background: #f2faf7;
+  border: 1px solid #cfe7df;
+  border-radius: 0.7rem;
+  font-size: 0.84rem;
+
+  svg {
+    width: 1.1rem;
+    height: 1.1rem;
+    flex: 0 0 auto;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-width: 1.7;
+  }
+}
+
+/* Interruptor "Dia inteiro". */
+.switch {
+  display: inline-flex;
+  align-items: center;
+  align-self: end;
+  gap: 0.55rem;
+  min-height: 2.4rem;
+  color: #53666d;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  input {
+    position: absolute;
+    opacity: 0;
+  }
+}
+
+.switch__track {
+  position: relative;
+  width: 2.2rem;
+  height: 1.25rem;
+  flex: 0 0 auto;
+  background: #d8e2e0;
+  border-radius: 99px;
+  transition: background 150ms ease;
+
+  &::after {
+    position: absolute;
+    top: 0.15rem;
+    left: 0.15rem;
+    width: 0.95rem;
+    height: 0.95rem;
+    content: '';
+    background: #fff;
+    border-radius: 50%;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+    transition: transform 150ms ease;
+  }
+
+  input:checked + & {
+    background: var(--card-accent);
+  }
+
+  input:checked + &::after {
+    transform: translateX(0.95rem);
+  }
+
+  input:focus-visible + & {
+    outline: 2px solid var(--card-accent);
+    outline-offset: 2px;
+  }
+}
+
+.section-title {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin: 1.5rem 0 0.75rem;
+  color: var(--card-title);
+  font-size: 1.02rem;
+
+  small {
+    color: var(--card-muted);
+    font-size: 0.76rem;
+    font-weight: 500;
+  }
+}
+
+/* ---------- Cartão por médico ---------- */
+.doctor-card {
+  margin-bottom: 0.85rem;
+  padding: 1rem 1.1rem 1.1rem;
+}
+
+.doctor-card__header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.9rem;
+}
+
+.avatar {
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: 0 0 auto;
+  place-items: center;
+  color: #0e6f62;
+  background: #e7f5f1;
+  border-radius: 50%;
+  font-size: 0.8rem;
+  font-weight: 750;
+}
+
+.doctor-card__name {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+
+  strong {
+    color: var(--card-text);
+    font-size: 0.92rem;
+  }
+
+  small {
+    color: var(--card-muted);
+    font-size: 0.76rem;
+  }
+}
+
+.count {
+  padding: 0.2rem 0.6rem;
+  color: #53666d;
+  background: #f1f5f4;
+  border-radius: 99px;
+  font-size: 0.74rem;
+  font-weight: 650;
+}
+
+/* Grelha da semana. */
+.week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
+.week__day {
+  display: flex;
+  min-height: 5.5rem;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.5rem;
+  background: #f8faf9;
+  border: 1px solid var(--table-border);
+  border-radius: 0.7rem;
+
+  &.has {
+    background: #fff;
+  }
+}
+
+.week__label {
+  color: var(--card-muted);
+  font-size: 0.66rem;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.week__none {
+  margin: auto;
+  color: #c3cdcb;
+}
+
+.block {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 0.4rem 0.5rem;
+  color: #0e6f62;
+  background: #e7f5f1;
+  border-left: 3px solid var(--card-accent);
+  border-radius: 0.45rem;
+
+  strong {
+    font-size: 0.78rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  small {
+    color: #3f7a71;
+    font-size: 0.66rem;
+  }
+}
+
+.block__remove {
+  position: absolute;
+  top: 0.2rem;
+  right: 0.2rem;
+  display: grid;
+  width: 1.3rem;
+  height: 1.3rem;
+  place-items: center;
+  padding: 0;
+  color: #5e8a83;
+  background: transparent;
+  border: 0;
+  border-radius: 0.3rem;
+  cursor: pointer;
+  opacity: 0.55;
+
+  svg {
+    width: 0.8rem;
+    height: 0.8rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-width: 2;
+  }
+
+  &:hover,
+  &:focus-visible {
+    color: var(--color-danger);
+    background: #fff;
+    opacity: 1;
+  }
+}
+
+.empty-state {
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  padding: 2rem 1.5rem;
+  text-align: center;
+
+  > svg {
+    width: 3rem;
+    height: 3rem;
+    color: #b7c4c2;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-width: 2;
+  }
+
+  p {
+    margin: 0;
+  }
+}
+
+/* ---------- Ausências ---------- */
+.absences {
+  padding: 0.4rem;
+
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+}
+
+.absences__empty {
+  margin: 0;
+  padding: 1.2rem;
+  color: var(--card-muted);
+  text-align: center;
+}
+
+.absence {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.65rem 0.75rem;
+  border-radius: 0.65rem;
+
+  & + & {
+    border-top: 1px solid var(--table-border);
+  }
+
+  &:hover {
+    background: #f8fbfa;
+  }
+}
+
+.leaf {
+  display: grid;
+  width: 3rem;
+  flex: 0 0 auto;
+  overflow: hidden;
+  text-align: center;
+  background: #fff;
+  border: 1px solid #f1e1bd;
+  border-radius: 0.6rem;
+
+  small {
+    padding: 0.1rem 0;
+    color: #fff;
+    background: #d49a3a;
+    font-size: 0.6rem;
+    font-weight: 750;
+    text-transform: uppercase;
+  }
+
+  strong {
+    padding: 0.15rem 0 0.25rem;
+    color: var(--card-text);
+    font-size: 1.1rem;
+  }
+}
+
+.absence__text {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+
+  strong {
+    color: var(--card-text);
+    font-size: 0.88rem;
+  }
+
+  small {
+    color: var(--card-muted);
+    font-size: 0.76rem;
+
+    &::first-letter {
+      text-transform: uppercase;
+    }
+  }
+}
+
+.tag {
+  padding: 0.12rem 0.55rem;
+  color: #9a6a12;
+  background: #fff4df;
+  border-radius: 99px;
+  font-size: 0.7rem;
+  font-weight: 650;
+  white-space: nowrap;
+
+  &--partial {
+    color: #3574bd;
+    background: #eaf2fc;
+  }
+}
+
+/* ---------- Ecrãs mais pequenos ---------- */
+@media (max-width: 900px) {
+  .week {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .week {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .absence {
+    flex-wrap: wrap;
+  }
+
+  .header-actions {
+    width: 100%;
+
+    > .btn {
+      flex: 1;
+    }
+  }
+}
