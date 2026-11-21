@@ -1,0 +1,340 @@
+/* Calendário do mês: resumo por dia (vagas livres, ocupação, marcações). */
+.back-btn {
+  margin-bottom: 1rem;
+}
+
+.title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.total-badge {
+  padding: 0.2rem 0.6rem;
+  color: #0e6f62;
+  background: #e7f5f1;
+  border-radius: 99px;
+  font-size: 0.74rem;
+  font-weight: 650;
+}
+
+.header-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+/* ---------- Filtros ---------- */
+.calendar-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.9rem 1.25rem;
+  margin-bottom: 1rem;
+}
+
+.month {
+  min-width: 10.5rem;
+  margin: 0;
+  padding: 0 0.4rem;
+  color: var(--card-title);
+  font-size: 0.95rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.doctor-field {
+  min-width: 14rem;
+}
+
+.month-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0 0 0 auto;
+  padding: 0;
+  list-style: none;
+
+  li {
+    padding: 0.3rem 0.7rem;
+    color: #53666d;
+    background: #f1f5f4;
+    border-radius: 99px;
+    font-size: 0.75rem;
+  }
+
+  strong {
+    color: var(--card-text);
+    font-variant-numeric: tabular-nums;
+  }
+
+  &--free {
+    background: #e7f5f1 !important;
+  }
+
+  &--blocked {
+    background: #fff4df !important;
+  }
+}
+
+/* ---------- Grelha ---------- */
+.calendar-card {
+  padding: 0.9rem;
+}
+
+.calendar {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
+.weekday {
+  padding: 0.35rem 0;
+  color: var(--card-muted);
+  font-size: 0.68rem;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+  text-align: center;
+  text-transform: uppercase;
+
+  &--weekend {
+    color: var(--card-subtle);
+  }
+}
+
+.day {
+  display: flex;
+  min-height: 6rem;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.4rem;
+  padding: 0.55rem 0.6rem;
+  color: var(--card-text);
+  text-decoration: none;
+  background: #fff;
+  border: 1px solid var(--table-border);
+  border-radius: 0.7rem;
+  transition:
+    border-color 120ms ease,
+    box-shadow 120ms ease,
+    transform 120ms ease;
+
+  &:hover,
+  &:focus-visible {
+    z-index: 1;
+    border-color: var(--card-accent);
+    box-shadow: 0 6px 16px rgba(23, 43, 53, 0.08);
+    transform: translateY(-1px);
+    outline: none;
+  }
+
+  &.weekend {
+    background: #fbfcfc;
+  }
+
+  &.past {
+    background: #f7f9f9;
+
+    .number {
+      color: var(--card-subtle);
+    }
+  }
+
+  &.blocked {
+    background: repeating-linear-gradient(135deg, #fffaf0, #fffaf0 7px, #fff6e6 7px, #fff6e6 14px);
+    border-color: #f1e1bd;
+  }
+
+  &.today {
+    border-color: var(--card-accent);
+    box-shadow: 0 0 0 3px rgba(14, 137, 121, 0.12);
+
+    .number {
+      color: #fff;
+      background: var(--card-accent);
+    }
+  }
+
+  &--empty {
+    background: transparent;
+    border: 0;
+    pointer-events: none;
+  }
+}
+
+.day__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.25rem;
+}
+
+.number {
+  display: grid;
+  min-width: 1.75rem;
+  height: 1.75rem;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 0.86rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Número de marcações do dia. */
+.booked {
+  display: inline-grid;
+  min-width: 1.4rem;
+  height: 1.4rem;
+  place-items: center;
+  padding: 0 0.35rem;
+  color: #3574bd;
+  background: #eaf2fc;
+  border-radius: 99px;
+  font-size: 0.7rem;
+  font-weight: 750;
+}
+
+.day__bottom {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.chip {
+  align-self: flex-start;
+  padding: 0.08rem 0.45rem;
+  color: #0e6f62;
+  background: #e7f5f1;
+  border-radius: 99px;
+  font-size: 0.68rem;
+  font-weight: 650;
+  white-space: nowrap;
+
+  &--none {
+    color: #b23a3a;
+    background: #fdeeee;
+  }
+
+  &--blocked {
+    color: #9a6a12;
+    background: #fff0d3;
+  }
+}
+
+/* Barra de ocupação do dia. */
+.meter {
+  display: block;
+  height: 0.25rem;
+  overflow: hidden;
+  background: #edf2f1;
+  border-radius: 99px;
+
+  span {
+    display: block;
+    height: 100%;
+    background: var(--card-accent);
+    border-radius: inherit;
+  }
+
+  .full & span {
+    background: #d9625c;
+  }
+}
+
+.past-note {
+  color: #9a6a12;
+  font-size: 0.68rem;
+  font-weight: 600;
+}
+
+.loading {
+  margin: 1rem 0 0;
+  color: var(--card-muted);
+  text-align: center;
+}
+
+/* ---------- Legenda ---------- */
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  margin: 0.9rem 0 0;
+  padding: 0 0.25rem;
+  color: var(--card-muted);
+  list-style: none;
+  font-size: 0.74rem;
+
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+}
+
+.swatch--today {
+  width: 0.9rem;
+  height: 0.9rem;
+  background: var(--card-accent);
+  border-radius: 50%;
+}
+
+/* ---------- Ecrãs mais pequenos ---------- */
+@media (max-width: 900px) {
+  .month-counts {
+    margin-left: 0;
+  }
+
+  .day {
+    min-height: 4.6rem;
+    padding: 0.4rem;
+  }
+
+  .chip {
+    font-size: 0.62rem;
+  }
+}
+
+@media (max-width: 600px) {
+  .calendar-card {
+    padding: 0.5rem;
+  }
+
+  .calendar {
+    gap: 0.25rem;
+  }
+
+  .day {
+    min-height: 3.6rem;
+    padding: 0.3rem;
+    border-radius: 0.5rem;
+  }
+
+  /* No telemóvel só o número e a barra (os detalhes estão na agenda do dia). */
+  .day .chip,
+  .day .booked,
+  .past-note {
+    display: none;
+  }
+
+  .month {
+    min-width: 0;
+    flex: 1;
+    font-size: 0.88rem;
+  }
+
+  .number {
+    min-width: 1.45rem;
+    height: 1.45rem;
+    font-size: 0.75rem;
+  }
+
+  .doctor-field {
+    min-width: 0;
+    flex: 1 1 100%;
+  }
+
+  .day-nav {
+    width: 100%;
+    justify-content: space-between;
+  }
+}

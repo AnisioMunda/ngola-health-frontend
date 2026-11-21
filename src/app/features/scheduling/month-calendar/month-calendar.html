@@ -1,0 +1,144 @@
+<section class="page calendar-page">
+  <a class="btn btn-small btn-secondary back-btn" routerLink="..">
+    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12 5-5 5 5 5" /></svg>
+    Agenda
+  </a>
+
+  <header class="page-header">
+    <div>
+      <div class="title-row">
+        <h1>Calendário</h1>
+        <span class="total-badge">{{ totals().appointments }} por atender no mês</span>
+      </div>
+      <p class="muted">
+        Vagas livres e marcações por atender, dia a dia. Clique num dia para abrir a agenda.
+      </p>
+    </div>
+    @if (canBook()) {
+      <div class="header-actions">
+        <a
+          class="btn btn-primary"
+          routerLink="../new"
+          [queryParams]="{ doctorId: doctor() || null }"
+        >
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" /></svg>
+          Nova marcação
+        </a>
+      </div>
+    }
+  </header>
+
+  <div class="card calendar-filters">
+    <div class="day-nav" role="group" aria-label="Mês">
+      <button class="day-nav__arrow" type="button" (click)="shift(-1)" aria-label="Mês anterior">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12 5-5 5 5 5" /></svg>
+      </button>
+      <h2 class="month" aria-live="polite">{{ title() }}</h2>
+      <button class="day-nav__arrow" type="button" (click)="shift(1)" aria-label="Mês seguinte">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 5 5 5-5 5" /></svg>
+      </button>
+      <button
+        class="day-nav__today"
+        type="button"
+        [class.active]="isCurrentMonth()"
+        [attr.aria-pressed]="isCurrentMonth()"
+        (click)="goToday()"
+      >
+        Hoje
+      </button>
+    </div>
+
+    <label class="field doctor-field">
+      <span>Médico</span>
+      <select name="doctor" [ngModel]="doctor()" (ngModelChange)="doctor.set($event); load()">
+        <option value="">Todos os médicos</option>
+        @for (d of doctors(); track d.id) {
+          <option [value]="d.id">{{ d.fullName }}</option>
+        }
+      </select>
+    </label>
+
+    <ul class="month-counts" aria-label="Resumo do mês">
+      <li>
+        <strong>{{ totals().appointments }}</strong> por atender
+      </li>
+      <li class="month-counts--free">
+        <strong>{{ totals().free }}</strong> vagas livres
+      </li>
+      @if (totals().blocked > 0) {
+        <li class="month-counts--blocked">
+          <strong>{{ totals().blocked }}</strong> dia(s) de ausência
+        </li>
+      }
+    </ul>
+  </div>
+
+  @if (error(); as message) {
+    <div class="alert alert-error" role="alert">{{ message }}</div>
+  }
+
+  <div class="card calendar-card">
+    <div class="calendar" role="grid" [attr.aria-label]="title()">
+      @for (w of weekdays; track w; let i = $index) {
+        <div class="weekday" [class.weekday--weekend]="i >= 5" role="columnheader">{{ w }}</div>
+      }
+      @for (cell of cells(); track $index) {
+        @if (cell; as d) {
+          <a
+            role="gridcell"
+            class="day"
+            [class.today]="d.date === today"
+            [class.past]="d.date < today"
+            [class.weekend]="isWeekend(d)"
+            [class.blocked]="d.blockedAllDay"
+            [class.full]="
+              d.date >= today && d.totalSlots > 0 && d.freeSlots === 0 && !d.blockedAllDay
+            "
+            routerLink=".."
+            [queryParams]="{ date: d.date, doctorId: doctor() || null }"
+            [attr.aria-label]="label(d)"
+          >
+            <span class="day__top">
+              <span class="number">{{ +d.date.slice(8) }}</span>
+              @if (d.appointments > 0) {
+                <span class="booked" title="Marcações por atender">{{ d.appointments }}</span>
+              }
+            </span>
+            @if (d.blockedAllDay) {
+              <span class="chip chip--blocked">Ausência</span>
+            } @else if (d.date < today) {
+              <!-- Dia passado: as vagas já não contam; mostra só o que houve. -->
+              @if (d.appointments > 0) {
+                <span class="past-note" title="Sem chegada nem falta registada"
+                  >{{ d.appointments }} por resolver</span
+                >
+              }
+            } @else if (d.totalSlots > 0) {
+              <span class="day__bottom">
+                <span class="chip" [class.chip--none]="d.freeSlots === 0">
+                  {{ d.freeSlots === 0 ? 'Cheio' : d.freeSlots + ' livre(s)' }}
+                </span>
+                <span class="meter" aria-hidden="true">
+                  <span [style.width.%]="occupancy(d)"></span>
+                </span>
+              </span>
+            }
+          </a>
+        } @else {
+          <div class="day day--empty" aria-hidden="true"></div>
+        }
+      }
+    </div>
+    @if (days().length === 0 && !error()) {
+      <p class="loading" role="status">A carregar…</p>
+    }
+  </div>
+
+  <ul class="legend" aria-hidden="true">
+    <li><span class="swatch swatch--today"></span>Hoje</li>
+    <li><span class="chip">3 livre(s)</span>Vagas livres</li>
+    <li><span class="chip chip--none">Cheio</span>Sem vagas</li>
+    <li><span class="chip chip--blocked">Ausência</span>Médico ausente</li>
+    <li><span class="booked">5</span>Marcações por atender</li>
+  </ul>
+</section>
