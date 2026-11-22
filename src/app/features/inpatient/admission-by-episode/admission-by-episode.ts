@@ -12,10 +12,14 @@ import { InpatientService } from '../data/inpatient.service';
     @if (error(); as message) {
       <section class="page">
         <div class="alert alert-error" role="alert">{{ message }}</div>
-        <a class="btn-link" [routerLink]="['/episodes', episodeId()]">← Voltar ao episódio</a>
+        <a class="btn btn-small btn-secondary" [routerLink]="['/episodes', episodeId()]">
+          ← Voltar ao episódio
+        </a>
       </section>
     } @else {
-      <p class="empty" role="status">A abrir internamento…</p>
+      <section class="page">
+        <p class="card muted" role="status">A abrir internamento…</p>
+      </section>
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

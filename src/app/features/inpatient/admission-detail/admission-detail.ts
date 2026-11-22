@@ -15,6 +15,9 @@ import { Observable } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ACCESS } from '../../../core/auth/roles';
 import { toApiError } from '../../../core/http/api-error';
+import { DoctorPicker } from '../../../shared/doctor-picker/doctor-picker';
+import { initialsOf } from '../../../shared/search-picker/search-picker';
+import { GENDER_LABELS } from '../../patients/data/patient.model';
 import { Doctor } from '../../episodes/data/episode.model';
 import { EpisodeService } from '../../episodes/data/episode.service';
 import {
@@ -33,34 +36,9 @@ type Panel = 'transfer' | 'discharge' | 'cancel' | 'doctor' | null;
 /** Internamento: dados, histórico de camas e acções (transferir, alta, anular, médico). */
 @Component({
   selector: 'app-admission-detail',
-  imports: [FormsModule, RouterLink, DatePipe],
+  imports: [FormsModule, RouterLink, DatePipe, DoctorPicker],
   templateUrl: './admission-detail.html',
-  styles: `
-    .card {
-      margin-bottom: var(--space-4);
-    }
-    h2 {
-      font-size: 1rem;
-      margin: 0 0 var(--space-3);
-    }
-    .details {
-      display: grid;
-      grid-template-columns: max-content 1fr;
-      gap: var(--space-2) var(--space-4);
-      margin: 0;
-    }
-    dt {
-      color: var(--color-muted);
-    }
-    dd {
-      margin: 0;
-      white-space: pre-line;
-    }
-    .transfers {
-      margin: 0;
-      padding-left: var(--space-4);
-    }
-  `,
+  styleUrl: './admission-detail.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AdmissionDetail implements OnInit {
@@ -72,6 +50,55 @@ export class AdmissionDetail implements OnInit {
 
   protected readonly statuses = ADMISSION_STATUS_LABELS;
   protected readonly conditions = CONDITION_LABELS;
+  protected readonly genders = GENDER_LABELS;
+  protected readonly today = new Date().toISOString().slice(0, 10);
+
+  /** Percurso: entrada, mudanças de cama e saída (alta ou anulação). */
+  protected readonly timeline = computed(() => {
+    const a = this.a();
+    if (!a) return [];
+    const steps: { title: string; detail: string; at: string | null; tone: string }[] = [
+      {
+        title: 'Internado',
+        detail: `${a.transfers[0]?.fromWardName ?? a.wardName}, cama ${a.transfers[0]?.fromBedCode ?? a.bedCode} · ${a.admittedByName}`,
+        at: a.admittedAt,
+        tone: 'done',
+      },
+      ...a.transfers.map((t) => ({
+        title: 'Transferido',
+        detail: `${t.fromWardName} (${t.fromBedCode}) → ${t.toWardName} (${t.toBedCode}) · ${t.reason} · ${t.transferredByName}`,
+        at: t.transferredAt as string | null,
+        tone: 'transfer',
+      })),
+    ];
+    if (a.dischargedAt) {
+      steps.push({
+        title: 'Alta',
+        detail: `${a.dischargeCondition ? this.conditions[a.dischargeCondition] : ''} · ${a.dischargedByName ?? '—'}`,
+        at: a.dischargedAt,
+        tone: a.dischargeCondition === 'DECEASED' ? 'cancelled' : 'done',
+      });
+    } else if (a.cancelledAt) {
+      steps.push({
+        title: 'Anulado',
+        detail: `${a.cancellationReason ?? ''} · ${a.cancelledByName ?? '—'}`,
+        at: a.cancelledAt,
+        tone: 'cancelled',
+      });
+    } else {
+      steps.push({
+        title: 'Alta',
+        detail: a.expectedDischargeDate ? 'Prevista' : 'Por decidir',
+        at: null,
+        tone: 'pending',
+      });
+    }
+    return steps;
+  });
+
+  protected initials(name: string): string {
+    return initialsOf(name);
+  }
   protected readonly conditionKeys = Object.keys(CONDITION_LABELS) as DischargeCondition[];
   protected readonly a = signal<Admission | null>(null);
   protected readonly panel = signal<Panel>(null);
@@ -147,6 +174,11 @@ export class AdmissionDetail implements OnInit {
 
   protected cancel(): void {
     this.act(this.inpatient.cancel(this.id(), this.cancelReason.trim()), 'Internamento anulado.');
+  }
+
+  protected pickDoctor(d: Doctor): void {
+    this.newDoctor = d.id;
+    this.assignDoctor();
   }
 
   protected assignDoctor(): void {

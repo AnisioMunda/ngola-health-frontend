@@ -12,6 +12,7 @@ import {
   GENDER_POLICY_LABELS,
   GenderPolicy,
   WARD_TYPE_LABELS,
+  WARD_TYPE_META,
   Ward,
   WardType,
 } from '../data/inpatient.model';
@@ -21,173 +22,8 @@ import { InpatientService } from '../data/inpatient.service';
 @Component({
   selector: 'app-ward-admin',
   imports: [FormsModule, RouterLink],
-  template: `
-    <section class="page">
-      <header class="page-header">
-        <div>
-          <a class="btn-link back" routerLink="/inpatient">← Internamento</a>
-          <h1>Enfermarias e camas</h1>
-        </div>
-      </header>
-      @if (message(); as m) {
-        <div class="alert alert-success" role="status">{{ m }}</div>
-      }
-      @if (error(); as e) {
-        <div class="alert alert-error" role="alert">{{ e }}</div>
-      }
-
-      <form class="card" (ngSubmit)="saveWard()">
-        <h2>{{ editing() ? 'Editar enfermaria' : 'Nova enfermaria' }}</h2>
-        <div class="grid">
-          <label class="field"
-            ><span>Código</span><input name="code" [(ngModel)]="form.code" maxlength="20"
-          /></label>
-          <label class="field"
-            ><span>Nome</span><input name="name" [(ngModel)]="form.name" maxlength="100"
-          /></label>
-          <label class="field"
-            ><span>Tipo</span>
-            <select name="type" [(ngModel)]="form.type">
-              @for (t of wardTypeKeys; track t) {
-                <option [value]="t">{{ wardTypes[t] }}</option>
-              }
-            </select>
-          </label>
-          <label class="field"
-            ><span>Doentes</span>
-            <select name="gender" [(ngModel)]="form.genderPolicy">
-              @for (g of genderKeys; track g) {
-                <option [value]="g">{{ genders[g] }}</option>
-              }
-            </select>
-          </label>
-          <label class="field"
-            ><span>Piso</span><input name="floor" [(ngModel)]="form.floor" maxlength="20"
-          /></label>
-        </div>
-        <div class="form-actions">
-          @if (editing()) {
-            <button class="btn btn-secondary" type="button" (click)="resetForm()">Cancelar</button>
-          }
-          <button class="btn btn-primary" type="submit" [disabled]="busy()">
-            {{ editing() ? 'Guardar' : 'Criar enfermaria' }}
-          </button>
-        </div>
-      </form>
-
-      @for (w of wards(); track w.id) {
-        <div class="card ward" [class.inactive]="!w.active">
-          <div class="ward-head">
-            <h2>
-              {{ w.name }} <code>{{ w.code }}</code>
-              @if (!w.active) {
-                <span class="badge">Desactivada</span>
-              }
-            </h2>
-            <div class="actions">
-              <button class="btn btn-small btn-secondary" type="button" (click)="edit(w)">
-                Editar
-              </button>
-              <button
-                class="btn btn-small btn-secondary"
-                type="button"
-                [disabled]="busy()"
-                (click)="toggleWard(w)"
-              >
-                {{ w.active ? 'Desactivar' : 'Activar' }}
-              </button>
-            </div>
-          </div>
-          <p class="muted">
-            {{ wardTypes[w.type] }} · {{ genders[w.genderPolicy] }} · {{ w.beds }} cama(s)
-          </p>
-          <ul class="bed-list">
-            @for (b of beds()[w.id] ?? []; track b.id) {
-              <li [class.inactive]="!b.active">
-                Cama {{ b.code }} · {{ bedTypes[b.type] }} · {{ bedStatuses[b.status] }}
-                <button
-                  class="btn btn-small btn-secondary"
-                  type="button"
-                  [disabled]="busy() || b.status === 'OCCUPIED'"
-                  (click)="toggleBed(w, b)"
-                >
-                  {{ b.active ? 'Desactivar' : 'Activar' }}
-                </button>
-              </li>
-            }
-          </ul>
-          @if (w.active) {
-            <form class="add-bed" (ngSubmit)="addBed(w)">
-              <label class="field"
-                ><span>Nova cama</span
-                ><input
-                  [name]="'bed-' + w.id"
-                  [(ngModel)]="newBed[w.id]"
-                  maxlength="10"
-                  placeholder="Nº"
-              /></label>
-              <label class="field"
-                ><span>Tipo</span>
-                <select [name]="'bedType-' + w.id" [(ngModel)]="newBedType[w.id]">
-                  @for (t of bedTypeKeys; track t) {
-                    <option [value]="t">{{ bedTypes[t] }}</option>
-                  }
-                </select>
-              </label>
-              <button
-                class="btn btn-small btn-secondary"
-                type="submit"
-                [disabled]="busy() || !newBed[w.id]"
-              >
-                Adicionar
-              </button>
-            </form>
-          }
-        </div>
-      }
-    </section>
-  `,
-  styles: `
-    .card {
-      margin-bottom: var(--space-4);
-    }
-    h2 {
-      font-size: 1rem;
-      margin: 0;
-    }
-    form.card h2 {
-      margin-bottom: var(--space-3);
-    }
-    .ward-head,
-    .bed-list li,
-    .add-bed {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: var(--space-2);
-    }
-    .add-bed {
-      justify-content: flex-start;
-      align-items: flex-end;
-    }
-    .bed-list {
-      list-style: none;
-      margin: var(--space-2) 0;
-      padding: 0;
-    }
-    .bed-list li {
-      padding: var(--space-1) 0;
-      border-top: 1px solid var(--color-border);
-    }
-    .inactive {
-      opacity: 0.6;
-    }
-    .actions {
-      display: flex;
-      gap: var(--space-2);
-    }
-  `,
+  templateUrl: './ward-admin.html',
+  styleUrl: './ward-admin.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class WardAdmin implements OnInit {
@@ -200,6 +36,7 @@ export class WardAdmin implements OnInit {
   protected readonly bedTypes = BED_TYPE_LABELS;
   protected readonly bedTypeKeys = Object.keys(BED_TYPE_LABELS) as BedType[];
   protected readonly bedStatuses = BED_STATUS_LABELS;
+  protected readonly typeMeta = WARD_TYPE_META;
   protected readonly wards = signal<Ward[]>([]);
   protected readonly beds = signal<Record<string, Bed[]>>({});
   protected readonly editing = signal<Ward | null>(null);
@@ -223,6 +60,7 @@ export class WardAdmin implements OnInit {
       genderPolicy: w.genderPolicy,
       floor: w.floor ?? '',
     };
+    if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   protected resetForm(): void {
@@ -290,6 +128,7 @@ export class WardAdmin implements OnInit {
       next: (list) => {
         this.wards.set(list);
         for (const w of list) {
+          this.newBedType[w.id] ??= 'STANDARD';
           this.inpatient.map(w.id, true).subscribe({
             next: (m) => this.beds.update((all) => ({ ...all, [w.id]: m.beds })),
           });

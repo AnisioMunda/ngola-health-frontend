@@ -12,12 +12,22 @@ import { Router, RouterLink } from '@angular/router';
 
 import { AuthService } from '../../../core/auth/auth.service';
 import { toApiError } from '../../../core/http/api-error';
+import { DoctorPicker } from '../../../shared/doctor-picker/doctor-picker';
 import { PatientPicker } from '../../../shared/patient-picker/patient-picker';
+import { PickedCard } from '../../../shared/picked-card/picked-card';
+import { initialsOf } from '../../../shared/search-picker/search-picker';
 import { Doctor } from '../../episodes/data/episode.model';
 import { EpisodeService } from '../../episodes/data/episode.service';
 import { PatientSummary } from '../../patients/data/patient.model';
 import { PatientService } from '../../patients/data/patient.service';
-import { BED_TYPE_LABELS, Bed, GENDER_POLICY_LABELS, Ward } from '../data/inpatient.model';
+import {
+  BED_TYPE_LABELS,
+  Bed,
+  GENDER_POLICY_LABELS,
+  WARD_TYPE_LABELS,
+  WARD_TYPE_META,
+  Ward,
+} from '../data/inpatient.model';
 import { InpatientService } from '../data/inpatient.service';
 
 /**
@@ -26,116 +36,9 @@ import { InpatientService } from '../data/inpatient.service';
  */
 @Component({
   selector: 'app-admit-form',
-  imports: [FormsModule, RouterLink, PatientPicker],
-  template: `
-    <section class="page">
-      <header class="page-header">
-        <div>
-          <a class="btn-link back" routerLink="/inpatient">← Internamento</a>
-          <h1>Internar doente</h1>
-          @if (originEpisodeId()) {
-            <p class="muted">A partir do episódio em curso.</p>
-          }
-        </div>
-      </header>
-
-      <div class="card">
-        <h2>Doente</h2>
-        @if (patient(); as p) {
-          <p>
-            <strong>{{ p.fullName }}</strong> · processo <code>{{ p.recordNumber }}</code> ·
-            {{ p.age }} anos
-            @if (!originEpisodeId()) {
-              <button class="btn-link" type="button" (click)="patient.set(null)">Trocar</button>
-            }
-          </p>
-        } @else {
-          <app-patient-picker (picked)="patient.set($event)" />
-        }
-      </div>
-
-      <div class="card">
-        <h2>Cama</h2>
-        <div class="grid">
-          <label class="field">
-            <span>Enfermaria</span>
-            <select name="ward" [ngModel]="ward()" (ngModelChange)="selectWard($event)">
-              <option value="">Seleccione…</option>
-              @for (w of suitableWards(); track w.id) {
-                <option [value]="w.id" [disabled]="w.available === 0">
-                  {{ w.name }} ({{ genders[w.genderPolicy] }}) — {{ w.available }} livre(s)
-                </option>
-              }
-            </select>
-          </label>
-          <label class="field">
-            <span>Cama livre</span>
-            <select
-              name="bed"
-              [ngModel]="bed()"
-              (ngModelChange)="bed.set($event)"
-              [disabled]="!ward()"
-            >
-              <option value="">Seleccione…</option>
-              @for (b of freeBeds(); track b.id) {
-                <option [value]="b.id">
-                  {{ b.code }}{{ b.type !== 'STANDARD' ? ' — ' + bedTypes[b.type] : '' }}
-                </option>
-              }
-            </select>
-          </label>
-        </div>
-        @if (patient() && suitableWards().length === 0) {
-          <p class="muted">Nenhuma enfermaria activa recebe este doente.</p>
-        }
-      </div>
-
-      <div class="card">
-        <div class="grid">
-          <label class="field">
-            <span>Médico responsável</span>
-            <select name="doctor" [(ngModel)]="doctorId">
-              @for (d of doctors(); track d.id) {
-                <option [value]="d.id">{{ d.fullName }}</option>
-              }
-            </select>
-          </label>
-          <label class="field">
-            <span>Alta prevista (opcional)</span>
-            <input type="date" name="expected" [(ngModel)]="expected" />
-          </label>
-          <label class="field span-2">
-            <span>Motivo do internamento</span>
-            <textarea name="reason" [(ngModel)]="reason" rows="2" maxlength="500"></textarea>
-          </label>
-        </div>
-      </div>
-
-      @if (error(); as message) {
-        <div class="alert alert-error" role="alert">{{ message }}</div>
-      }
-      <div class="form-actions">
-        <a class="btn btn-secondary" routerLink="/inpatient">Cancelar</a>
-        <button
-          class="btn btn-primary"
-          type="button"
-          [disabled]="!patient() || !bed() || saving()"
-          (click)="submit()"
-        >
-          {{ saving() ? 'A internar…' : 'Internar' }}
-        </button>
-      </div>
-    </section>
-  `,
-  styles: `
-    .card + .card {
-      margin-top: var(--space-4);
-    }
-    h2 {
-      font-size: 1rem;
-      margin: 0 0 var(--space-3);
-    }
-  `,
+  imports: [FormsModule, RouterLink, PatientPicker, PickedCard, DoctorPicker],
+  templateUrl: './admit-form.html',
+  styleUrl: './admit-form.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AdmitForm implements OnInit {
@@ -152,6 +55,9 @@ export class AdmitForm implements OnInit {
 
   protected readonly genders = GENDER_POLICY_LABELS;
   protected readonly bedTypes = BED_TYPE_LABELS;
+  protected readonly wardTypes = WARD_TYPE_LABELS;
+  protected readonly typeMeta = WARD_TYPE_META;
+  protected readonly today = new Date().toISOString().slice(0, 10);
   protected readonly patient = signal<PatientSummary | null>(null);
   protected readonly wards = signal<Ward[]>([]);
   protected readonly beds = signal<Bed[]>([]);
@@ -173,6 +79,21 @@ export class AdmitForm implements OnInit {
   protected readonly freeBeds = computed(() =>
     this.beds().filter((b) => b.active && b.status === 'AVAILABLE'),
   );
+
+  protected readonly selectedWard = computed(() => this.wards().find((w) => w.id === this.ward()));
+  protected readonly selectedBed = computed(() => this.beds().find((b) => b.id === this.bed()));
+
+  protected selectedDoctor(): Doctor | undefined {
+    return this.doctors().find((d) => d.id === this.doctorId);
+  }
+
+  protected initials(name: string): string {
+    return initialsOf(name);
+  }
+
+  protected patientDetail(p: PatientSummary): string {
+    return `Processo ${p.recordNumber} · ${p.age} anos`;
+  }
 
   ngOnInit(): void {
     this.doctorId = this.auth.user()?.id ?? '';

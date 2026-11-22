@@ -1,0 +1,226 @@
+<section class="page admit-form">
+  <a class="btn btn-small btn-secondary back-btn" routerLink="/inpatient">
+    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12 5-5 5 5 5" /></svg>
+    Internamento
+  </a>
+
+  <header class="page-header">
+    <div>
+      <h1>Internar doente</h1>
+      <p class="muted">
+        @if (originEpisodeId()) {
+          A partir do episódio em curso. O episódio de internamento é aberto automaticamente.
+        } @else {
+          Escolha o doente, a enfermaria e uma cama livre. Só aparecem enfermarias compatíveis com o
+          sexo do doente.
+        }
+      </p>
+    </div>
+  </header>
+
+  <!-- 1. Doente -->
+  <section class="card form-card">
+    <header class="form-card__header">
+      <span class="form-card__icon form-card__icon--blue" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+          <circle cx="12" cy="8" r="4" />
+          <path d="M4 21c0-4 3.6-7 8-7s8 3 8 7" />
+        </svg>
+      </span>
+      <div>
+        <h2>Doente *</h2>
+        <p>Pesquise pelo nome, processo, BI ou telefone.</p>
+      </div>
+    </header>
+    @if (patient(); as p) {
+      @if (originEpisodeId()) {
+        <div class="fixed-patient">
+          <span class="avatar" aria-hidden="true">{{ initials(p.fullName) }}</span>
+          <span>
+            <strong>{{ p.fullName }}</strong>
+            <small>{{ patientDetail(p) }} · vem do episódio em curso</small>
+          </span>
+        </div>
+      } @else {
+        <app-picked-card
+          [title]="p.fullName"
+          [subtitle]="patientDetail(p)"
+          [tone]="p.gender === 'FEMALE' ? 'rose' : 'blue'"
+          (change)="patient.set(null)"
+        />
+      }
+    } @else {
+      <app-patient-picker (picked)="patient.set($event)" />
+    }
+  </section>
+
+  <!-- 2. Enfermaria e cama -->
+  <section class="card form-card">
+    <header class="form-card__header">
+      <span class="form-card__icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+          <path d="M3 18V8M3 14h18v4M21 14a3 3 0 0 0-3-3h-7v3" />
+          <circle cx="7" cy="11" r="1.5" />
+        </svg>
+      </span>
+      <div>
+        <h2>Enfermaria e cama *</h2>
+        <p>Enfermarias sem camas livres aparecem desactivadas.</p>
+      </div>
+    </header>
+
+    @if (patient() && suitableWards().length === 0) {
+      <p class="callout">Nenhuma enfermaria activa recebe este doente.</p>
+    } @else {
+      <div class="ward-options" role="radiogroup" aria-label="Enfermaria">
+        @for (w of suitableWards(); track w.id) {
+          <label
+            class="ward-option ward-option--{{ typeMeta[w.type].tone }}"
+            [class.selected]="ward() === w.id"
+            [class.full]="w.available === 0"
+          >
+            <input
+              type="radio"
+              name="ward"
+              [value]="w.id"
+              [checked]="ward() === w.id"
+              [disabled]="w.available === 0"
+              (change)="selectWard(w.id)"
+            />
+            <span class="ward-option__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path [attr.d]="typeMeta[w.type].icon" /></svg>
+            </span>
+            <span class="ward-option__text">
+              <strong>{{ w.name }}</strong>
+              <small>{{ wardTypes[w.type] }} · {{ genders[w.genderPolicy] }}</small>
+            </span>
+            <span class="ward-option__free" [class.none]="w.available === 0"
+              >{{ w.available }} livre(s)</span
+            >
+          </label>
+        }
+      </div>
+
+      @if (ward()) {
+        <h3 class="form-subsection">Cama livre em {{ selectedWard()?.name }}</h3>
+        @if (freeBeds().length === 0) {
+          <p class="callout">Sem camas livres nesta enfermaria.</p>
+        } @else {
+          <div class="bed-options" role="radiogroup" aria-label="Cama">
+            @for (b of freeBeds(); track b.id) {
+              <label class="bed-option" [class.selected]="bed() === b.id">
+                <input
+                  type="radio"
+                  name="bed"
+                  [value]="b.id"
+                  [checked]="bed() === b.id"
+                  (change)="bed.set(b.id)"
+                />
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M3 18V8M3 14h18v4M21 14a3 3 0 0 0-3-3h-7v3" />
+                  <circle cx="7" cy="11" r="1.5" />
+                </svg>
+                <strong>{{ b.code }}</strong>
+                @if (b.type !== 'STANDARD') {
+                  <small>{{ bedTypes[b.type] }}</small>
+                }
+              </label>
+            }
+          </div>
+        }
+      }
+    }
+  </section>
+
+  <!-- 3. Detalhes -->
+  <section class="card form-card">
+    <header class="form-card__header">
+      <span class="form-card__icon form-card__icon--rose" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+          <rect x="4" y="3" width="16" height="18" rx="2" />
+          <path d="M8 8h8M8 12h8M8 16h5" />
+        </svg>
+      </span>
+      <div>
+        <h2>Detalhes do internamento</h2>
+        <p>Médico responsável, alta prevista e motivo.</p>
+      </div>
+    </header>
+    <div class="grid">
+      <div class="field">
+        @if (selectedDoctor(); as d) {
+          <span>Médico responsável</span>
+          <app-picked-card
+            [title]="d.fullName"
+            [subtitle]="d.specialty ?? 'Medicina geral'"
+            tone="teal"
+            (change)="doctorId = ''"
+          />
+        } @else {
+          <app-doctor-picker
+            label="Médico responsável"
+            [doctors]="doctors()"
+            [limit]="4"
+            (picked)="doctorId = $event.id"
+          />
+        }
+      </div>
+      <label class="field">
+        <span>Alta prevista (opcional)</span>
+        <input type="date" name="expected" [min]="today" [(ngModel)]="expected" />
+        <small class="field-hint">Ajuda a planear as camas; pode ser alterada depois.</small>
+      </label>
+      <label class="field span-2">
+        <span>Motivo do internamento *</span>
+        <textarea
+          name="reason"
+          [(ngModel)]="reason"
+          rows="3"
+          maxlength="500"
+          placeholder="Ex.: pneumonia adquirida na comunidade com necessidade de oxigénio"
+        ></textarea>
+      </label>
+    </div>
+  </section>
+
+  @if (error(); as message) {
+    <div class="alert alert-error" role="alert">{{ message }}</div>
+  }
+
+  <footer class="form-footer">
+    <div class="summary">
+      <span class="summary__icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+          <path d="M3 18V8M3 14h18v4M21 14a3 3 0 0 0-3-3h-7v3" />
+          <circle cx="7" cy="11" r="1.5" />
+        </svg>
+      </span>
+      <span>
+        <strong>{{ patient()?.fullName ?? 'Doente por escolher' }}</strong>
+        <small>
+          @if (selectedBed(); as b) {
+            {{ selectedWard()?.name }} · cama {{ b.code }}
+          } @else {
+            Cama por escolher
+          }
+        </small>
+      </span>
+    </div>
+    <div class="form-footer__actions">
+      <a class="btn btn-secondary" routerLink="/inpatient">Cancelar</a>
+      <button
+        class="btn btn-primary"
+        type="button"
+        [disabled]="!patient() || !bed() || saving()"
+        (click)="submit()"
+      >
+        @if (saving()) {
+          <span class="btn-spinner" aria-hidden="true"></span>
+          A internar…
+        } @else {
+          Internar
+        }
+      </button>
+    </div>
+  </footer>
+</section>

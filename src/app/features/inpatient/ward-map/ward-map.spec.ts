@@ -58,6 +58,7 @@ const data: WardMapData = {
 function render(roles: Role[]) {
   const service = {
     map: vi.fn().mockReturnValue(of(data)),
+    wards: vi.fn().mockReturnValue(of([])),
     setBedStatus: vi.fn().mockReturnValue(of(bed('3', 'AVAILABLE'))),
   };
   TestBed.configureTestingModule({

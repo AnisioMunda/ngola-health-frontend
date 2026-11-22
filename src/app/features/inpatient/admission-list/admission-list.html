@@ -1,0 +1,144 @@
+<section class="page admissions">
+  <a class="btn btn-small btn-secondary back-btn" routerLink="/inpatient">
+    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12 5-5 5 5 5" /></svg>
+    Internamento
+  </a>
+
+  <header class="page-header">
+    <div>
+      <div class="title-row">
+        <h1>Internamentos</h1>
+        @if (result(); as page) {
+          <span class="total-badge">{{ page.totalElements }} registo(s)</span>
+        }
+      </div>
+      <p class="muted">Doentes internados, altas e anulações, por enfermaria.</p>
+    </div>
+  </header>
+
+  <div class="card filters-bar">
+    <div class="pill-tabs" role="group" aria-label="Estado">
+      @for (t of tabs; track t.value) {
+        <button
+          class="pill-tab"
+          type="button"
+          [class.active]="status === t.value"
+          [attr.aria-pressed]="status === t.value"
+          (click)="setStatus(t.value)"
+        >
+          {{ t.label }}
+        </button>
+      }
+    </div>
+    <label class="field ward-field">
+      <span>Enfermaria</span>
+      <select name="ward" [(ngModel)]="wardId" (ngModelChange)="load(0)">
+        <option value="">Todas as enfermarias</option>
+        @for (w of wards(); track w.id) {
+          <option [value]="w.id">{{ w.name }}</option>
+        }
+      </select>
+    </label>
+  </div>
+
+  @if (error(); as message) {
+    <div class="alert alert-error" role="alert">{{ message }}</div>
+  }
+
+  <div class="card table-card">
+    @if (result(); as page) {
+      @if (page.content.length === 0) {
+        <div class="empty-state">
+          <svg viewBox="0 0 48 48" aria-hidden="true">
+            <path d="M6 36V16M6 28h36v8M42 28a6 6 0 0 0-6-6H22v6" />
+            <circle cx="14" cy="22" r="3" />
+          </svg>
+          <p>Nenhum internamento.</p>
+          <small>Experimente outro estado ou enfermaria.</small>
+        </div>
+      } @else {
+        <div class="table-scroll">
+          <table class="table">
+            <caption class="visually-hidden">
+              Internamentos
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Doente</th>
+                <th scope="col">Internamento</th>
+                <th scope="col">Local</th>
+                <th scope="col" class="num">Dias</th>
+                <th scope="col">Médico</th>
+                <th scope="col">Estado</th>
+                <th scope="col"><span class="visually-hidden">Acções</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (a of page.content; track a.id) {
+                <tr
+                  class="clickable"
+                  [class.is-closed]="a.status === 'CANCELLED'"
+                  (click)="openRow(a, $event)"
+                >
+                  <td>
+                    <span class="person">
+                      <span
+                        class="avatar"
+                        [class.avatar--female]="a.gender === 'FEMALE'"
+                        aria-hidden="true"
+                        >{{ initials(a.patientName) }}</span
+                      >
+                      <span class="person__text">
+                        <a class="person__name" [routerLink]="['/inpatient/admissions', a.id]">{{
+                          a.patientName
+                        }}</a>
+                        <span class="subtext"
+                          >Processo {{ a.patientRecordNumber
+                          }}{{ a.age !== null ? ' · ' + a.age + ' anos' : '' }}</span
+                        >
+                      </span>
+                    </span>
+                  </td>
+                  <td class="number">
+                    <code>{{ a.number }}</code>
+                    <small>{{ a.admittedAt | date: 'dd/MM/yyyy HH:mm' }}</small>
+                  </td>
+                  <td>
+                    <span class="place">
+                      <strong>{{ a.wardName }}</strong>
+                      <span class="bed-chip">Cama {{ a.bedCode }}</span>
+                    </span>
+                  </td>
+                  <td class="num">{{ a.lengthOfStayDays }}</td>
+                  <td class="doctor">{{ a.responsibleDoctorName }}</td>
+                  <td>
+                    <span class="badge adm-{{ a.status }}">{{ statuses[a.status] }}</span>
+                    @if (a.status === 'ACTIVE' && a.expectedDischargeDate) {
+                      <small class="expected"
+                        >Alta prevista {{ a.expectedDischargeDate | date: 'dd/MM' }}</small
+                      >
+                    }
+                  </td>
+                  <td class="actions">
+                    <a class="btn btn-small btn-secondary" [routerLink]="['..', 'admissions', a.id]"
+                      >Abrir
+                      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 5 5 5-5 5" /></svg
+                    ></a>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <app-table-pager
+          [page]="page"
+          itemLabel="internamento(s)"
+          (pageChange)="load($event)"
+          (pageSizeChange)="setPageSize($event)"
+        />
+      }
+    } @else if (!error()) {
+      <p class="empty-state" role="status">A carregar…</p>
+    }
+  </div>
+</section>

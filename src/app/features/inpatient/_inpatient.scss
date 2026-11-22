@@ -1,0 +1,139 @@
+/* Peças comuns do módulo de Internamento (incluídas por cada ecrã com @use). */
+
+/* Cor por estado da cama: --c (forte) e --c-soft (fundo). */
+@mixin bed-tones {
+  &--AVAILABLE {
+    --c: #2e9b6a;
+    --c-soft: #e8f6ef;
+  }
+
+  &--OCCUPIED {
+    --c: #3574bd;
+    --c-soft: #eaf2fc;
+  }
+
+  &--CLEANING {
+    --c: #c98a16;
+    --c-soft: #fff6e2;
+  }
+
+  &--MAINTENANCE {
+    --c: #6b7b81;
+    --c-soft: #eef2f3;
+  }
+}
+
+/* Cor por tom (tipo de enfermaria): --tone e --tone-soft. */
+@mixin tones {
+  --tone: #0e8979;
+  --tone-soft: #e7f5f1;
+
+  &--blue {
+    --tone: #3574bd;
+    --tone-soft: #eaf2fc;
+  }
+
+  &--amber {
+    --tone: #bd7b14;
+    --tone-soft: #fff4df;
+  }
+
+  &--violet {
+    --tone: #7862bb;
+    --tone-soft: #f0edfb;
+  }
+
+  &--rose {
+    --tone: #c2475a;
+    --tone-soft: #fdecef;
+  }
+
+  &--slate {
+    --tone: #5a6b72;
+    --tone-soft: #eef2f3;
+  }
+}
+
+/* Quadrado com o ícone do tipo de enfermaria. */
+@mixin icon-tile($size: 2.4rem) {
+  display: grid;
+  width: $size;
+  height: $size;
+  flex: 0 0 auto;
+  place-items: center;
+  color: var(--tone);
+  background: var(--tone-soft);
+  border-radius: 0.75rem;
+
+  svg {
+    width: 55%;
+    height: 55%;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.7;
+  }
+}
+
+/* Barra de ocupação: verde, âmbar (≥70%) ou vermelha (≥90%). */
+@mixin occupancy-bar {
+  display: block;
+  height: 0.45rem;
+  overflow: hidden;
+  background: #edf2f1;
+  border-radius: 99px;
+
+  span {
+    display: block;
+    height: 100%;
+    background: #2e9b6a;
+    border-radius: inherit;
+    transition: width 300ms ease;
+  }
+
+  &--high span {
+    background: #e0a028;
+  }
+
+  &--critical span {
+    background: #d9534f;
+  }
+}
+
+/* Ponto colorido com o estado da cama. */
+@mixin dot($size: 0.6rem) {
+  display: inline-block;
+  width: $size;
+  height: $size;
+  flex: 0 0 auto;
+  background: var(--c);
+  border-radius: 50%;
+}
+
+@mixin empty-state {
+  display: grid;
+  justify-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 2.5rem 1.5rem;
+  color: var(--card-muted);
+  text-align: center;
+
+  svg {
+    width: 2.8rem;
+    height: 2.8rem;
+    color: #a9c9c1;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 2;
+  }
+
+  p {
+    margin: 0.3rem 0 0;
+    color: var(--card-text);
+    font-weight: 600;
+  }
+}

@@ -1,0 +1,105 @@
+@use '../inpatient' as *;
+
+.back-btn {
+  margin-bottom: 1rem;
+}
+
+.filters-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.9rem 1.5rem;
+  margin-bottom: 1rem;
+}
+
+.ward-field {
+  min-width: 15rem;
+}
+
+tr.is-closed {
+  opacity: 0.6;
+}
+
+.avatar--female {
+  color: #b0405a;
+  background: #fdecef;
+}
+
+.number {
+  white-space: nowrap;
+
+  code {
+    display: block;
+    color: var(--card-title);
+    font-weight: 700;
+  }
+
+  small {
+    color: var(--card-subtle);
+    font-size: 0.72rem;
+  }
+}
+
+.place {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.2rem;
+
+  strong {
+    color: var(--card-text);
+    font-size: 0.86rem;
+  }
+}
+
+.bed-chip {
+  padding: 0.05rem 0.5rem;
+  color: #3574bd;
+  background: #eaf2fc;
+  border-radius: 99px;
+  font-size: 0.7rem;
+  font-weight: 650;
+}
+
+.doctor {
+  color: #40545b;
+  white-space: nowrap;
+}
+
+.expected {
+  display: block;
+  margin-top: 0.2rem;
+  color: var(--card-muted);
+  font-size: 0.7rem;
+}
+
+.empty-state {
+  @include empty-state;
+
+  small {
+    font-size: 0.78rem;
+  }
+}
+
+@media (max-width: 600px) {
+  .filters-bar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .ward-field {
+    min-width: 0;
+  }
+
+  .pill-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+
+    .pill-tab {
+      justify-content: center;
+      padding: 0.4rem 0.2rem;
+      font-size: 0.74rem;
+    }
+  }
+}

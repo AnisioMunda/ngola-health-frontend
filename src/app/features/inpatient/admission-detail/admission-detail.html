@@ -1,39 +1,10 @@
-<section class="page narrow">
-  <a class="btn-link back" routerLink="/inpatient">← Internamento</a>
+<section class="page admission-detail">
+  <a class="btn btn-small btn-secondary back-btn" routerLink="/inpatient/admissions">
+    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12 5-5 5 5 5" /></svg>
+    Internamentos
+  </a>
 
   @if (a(); as a) {
-    <header class="page-header">
-      <div>
-        <h1>
-          Internamento <code>{{ a.number }}</code>
-        </h1>
-        <p class="muted">
-          <a [routerLink]="['/patients', a.patientId]">{{ a.patientName }}</a> · processo
-          <code>{{ a.patientRecordNumber }}</code> · {{ a.age ?? '?' }} anos
-        </p>
-        <span class="badge adm-{{ a.status }}">{{ statuses[a.status] }}</span>
-      </div>
-      <div class="header-actions">
-        <a class="btn btn-secondary" [routerLink]="['/episodes', a.episodeId]">Episódio</a>
-        @if (active()) {
-          @if (canTransfer()) {
-            <button class="btn btn-secondary" type="button" (click)="open('transfer')">
-              Transferir
-            </button>
-          }
-          @if (isDoctor()) {
-            <button class="btn btn-secondary" type="button" (click)="open('doctor')">Médico</button>
-            @if (cancellable()) {
-              <button class="btn btn-danger" type="button" (click)="open('cancel')">Anular</button>
-            }
-            <button class="btn btn-primary" type="button" (click)="open('discharge')">
-              Dar alta
-            </button>
-          }
-        }
-      </div>
-    </header>
-
     @if (message(); as m) {
       <div class="alert alert-success" role="status">{{ m }}</div>
     }
@@ -41,10 +12,113 @@
       <div class="alert alert-error" role="alert">{{ e }}</div>
     }
 
+    <!-- Cabeçalho: doente, local e acções -->
+    <article class="card hero hero--{{ a.status }}">
+      <div class="hero__top">
+        <span class="hero__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <path d="M3 18V8M3 14h18v4M21 14a3 3 0 0 0-3-3h-7v3" />
+            <circle cx="7" cy="11" r="1.5" />
+          </svg>
+        </span>
+        <div class="hero__identity">
+          <div class="hero__title">
+            <h1>
+              Internamento <code>{{ a.number }}</code>
+            </h1>
+            <span class="badge adm-{{ a.status }}">{{ statuses[a.status] }}</span>
+          </div>
+          <a class="patient" [routerLink]="['/patients', a.patientId]">
+            <span
+              class="avatar"
+              [class.avatar--female]="a.gender === 'FEMALE'"
+              aria-hidden="true"
+              >{{ initials(a.patientName) }}</span
+            >
+            <span>
+              <strong>{{ a.patientName }}</strong>
+              <small
+                >Processo {{ a.patientRecordNumber }} · {{ a.age ?? '?' }} anos{{
+                  a.gender ? ' · ' + genders[a.gender] : ''
+                }}</small
+              >
+            </span>
+          </a>
+        </div>
+
+        <div class="header-actions">
+          <a class="btn btn-secondary" [routerLink]="['/episodes', a.episodeId]">
+            <svg viewBox="0 0 20 20" aria-hidden="true">
+              <rect x="4" y="3" width="12" height="14" rx="2" />
+              <path d="M7 7h6M7 10h6M7 13h3" />
+            </svg>
+            Episódio
+          </a>
+          @if (active()) {
+            @if (canTransfer()) {
+              <button class="btn btn-secondary" type="button" (click)="open('transfer')">
+                <svg viewBox="0 0 20 20" aria-hidden="true">
+                  <path d="M4 7h11l-3-3M16 13H5l3 3" />
+                </svg>
+                Transferir
+              </button>
+            }
+            @if (isDoctor()) {
+              @if (cancellable()) {
+                <button class="btn btn-danger" type="button" (click)="open('cancel')">
+                  Anular
+                </button>
+              }
+              <button class="btn btn-primary" type="button" (click)="open('discharge')">
+                <svg viewBox="0 0 20 20" aria-hidden="true">
+                  <path d="M8 4H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3M12 13l3-3-3-3M15 10H8" />
+                </svg>
+                Dar alta
+              </button>
+            }
+          }
+        </div>
+      </div>
+
+      <dl class="facts">
+        <div class="fact">
+          <dt>Local</dt>
+          <dd>
+            <a [routerLink]="['/inpatient/wards', a.wardId]">{{ a.wardName }}</a> · cama
+            {{ a.bedCode }}
+          </dd>
+        </div>
+        <div class="fact">
+          <dt>Entrada</dt>
+          <dd>{{ a.admittedAt | date: 'dd/MM/yyyy HH:mm' }}</dd>
+        </div>
+        <div class="fact">
+          <dt>Dias internado</dt>
+          <dd>{{ a.lengthOfStayDays }}</dd>
+        </div>
+        <div class="fact">
+          <dt>{{ a.dischargedAt ? 'Alta' : 'Alta prevista' }}</dt>
+          <dd>
+            {{
+              a.dischargedAt
+                ? (a.dischargedAt | date: 'dd/MM/yyyy')
+                : a.expectedDischargeDate
+                  ? (a.expectedDischargeDate | date: 'dd/MM/yyyy')
+                  : '—'
+            }}
+          </dd>
+        </div>
+      </dl>
+    </article>
+
+    <!-- Painéis de acção -->
     @switch (panel()) {
       @case ('transfer') {
-        <form class="card" (ngSubmit)="transfer()">
-          <h2>Transferir de cama ou enfermaria</h2>
+        <form class="card action-panel" (ngSubmit)="transfer()">
+          <header class="action-panel__header">
+            <h2>Transferir de cama ou enfermaria</h2>
+            <p>A cama actual fica para limpeza.</p>
+          </header>
           <div class="grid">
             <label class="field">
               <span>Enfermaria</span>
@@ -71,8 +145,13 @@
               </select>
             </label>
             <label class="field span-2">
-              <span>Motivo</span>
-              <input name="tReason" [(ngModel)]="transferReason" maxlength="300" />
+              <span>Motivo *</span>
+              <input
+                name="tReason"
+                [(ngModel)]="transferReason"
+                maxlength="300"
+                placeholder="Ex.: necessidade de isolamento"
+              />
             </label>
           </div>
           <div class="form-actions">
@@ -90,19 +169,25 @@
         </form>
       }
       @case ('discharge') {
-        <form class="card" (ngSubmit)="discharge()">
-          <h2>Alta</h2>
+        <form class="card action-panel action-panel--primary" (ngSubmit)="discharge()">
+          <header class="action-panel__header">
+            <h2>Alta</h2>
+            <p>Conclui o episódio de internamento e liberta a cama para limpeza.</p>
+          </header>
           <div class="grid">
-            <label class="field">
-              <span>Estado à saída</span>
-              <select name="condition" [(ngModel)]="condition">
+            <fieldset class="field span-2 conditions">
+              <legend>Estado à saída</legend>
+              <div class="conditions__options">
                 @for (c of conditionKeys; track c) {
-                  <option [value]="c">{{ conditions[c] }}</option>
+                  <label class="condition condition--{{ c }}" [class.selected]="condition === c">
+                    <input type="radio" name="condition" [value]="c" [(ngModel)]="condition" />
+                    {{ conditions[c] }}
+                  </label>
                 }
-              </select>
-            </label>
+              </div>
+            </fieldset>
             <label class="field span-2">
-              <span>Diagnóstico final</span>
+              <span>Diagnóstico final *</span>
               <textarea
                 name="diagnosis"
                 [(ngModel)]="diagnosis"
@@ -131,13 +216,16 @@
         </form>
       }
       @case ('cancel') {
-        <form class="card" (ngSubmit)="cancel()">
-          <p>
-            A anulação serve para corrigir um internamento registado por engano (até 24 horas). O
-            episódio é cancelado e a cama fica para limpeza.
-          </p>
+        <form class="card action-panel action-panel--danger" (ngSubmit)="cancel()">
+          <header class="action-panel__header">
+            <h2>Anular internamento</h2>
+            <p>
+              Serve para corrigir um internamento registado por engano (até 24 horas). O episódio é
+              cancelado e a cama fica para limpeza.
+            </p>
+          </header>
           <label class="field">
-            <span>Motivo</span>
+            <span>Motivo *</span>
             <input name="cReason" [(ngModel)]="cancelReason" maxlength="500" />
           </label>
           <div class="form-actions">
@@ -154,106 +242,159 @@
           </div>
         </form>
       }
-      @case ('doctor') {
-        <form class="card" (ngSubmit)="assignDoctor()">
-          <label class="field">
-            <span>Médico responsável</span>
-            <select name="newDoctor" [(ngModel)]="newDoctor">
-              @for (d of doctors(); track d.id) {
-                <option [value]="d.id">{{ d.fullName }}</option>
-              }
-            </select>
-          </label>
-          <div class="form-actions">
-            <button class="btn btn-secondary" type="button" (click)="panel.set(null)">
-              Voltar
-            </button>
-            <button class="btn btn-primary" type="submit" [disabled]="busy()">Guardar</button>
-          </div>
-        </form>
-      }
     }
 
-    <div class="card">
-      <dl class="details">
-        <dt>Local</dt>
-        <dd>
-          <a [routerLink]="['/inpatient/wards', a.wardId]">{{ a.wardName }}</a
-          >, cama
-          {{ a.bedCode }}
-        </dd>
-        <dt>Médico responsável</dt>
-        <dd>{{ a.responsibleDoctorName }}</dd>
-        <dt>Motivo</dt>
-        <dd>{{ a.reason }}</dd>
-        <dt>Entrada</dt>
-        <dd>
-          {{ a.admittedAt | date: 'dd/MM/yyyy HH:mm' }} por {{ a.admittedByName }} ·
-          {{ a.lengthOfStayDays }} dia(s)
-        </dd>
-        <dt>Alta prevista</dt>
-        <dd>
-          @if (active() && canTransfer()) {
-            <input type="date" name="expected" [(ngModel)]="expected" />
-            <button
-              class="btn btn-small btn-secondary"
-              type="button"
-              [disabled]="busy()"
-              (click)="saveExpected()"
+    <div class="layout">
+      <div class="layout__main">
+        <section class="card panel">
+          <div class="reason">
+            <small>Motivo do internamento</small>
+            <p>{{ a.reason }}</p>
+          </div>
+        </section>
+
+        @if (a.dischargedAt) {
+          <section class="card panel">
+            <header class="panel__header">
+              <div>
+                <h2>Alta</h2>
+                <p>{{ a.dischargedAt | date: 'dd/MM/yyyy HH:mm' }} por {{ a.dischargedByName }}</p>
+              </div>
+              @if (a.dischargeCondition) {
+                <span class="condition-badge condition-badge--{{ a.dischargeCondition }}">{{
+                  conditions[a.dischargeCondition]
+                }}</span>
+              }
+            </header>
+            <div class="clinical">
+              <div class="clinical__block clinical__block--diagnosis">
+                <small>Diagnóstico final</small>
+                <p class="pre">{{ a.dischargeDiagnosis }}</p>
+              </div>
+              @if (a.dischargeSummary) {
+                <div class="clinical__block">
+                  <small>Resumo da alta</small>
+                  <p class="pre">{{ a.dischargeSummary }}</p>
+                </div>
+              }
+            </div>
+          </section>
+        }
+
+        @if (a.cancelledAt) {
+          <div class="callout callout--danger" role="note">
+            <strong>Internamento anulado</strong>
+            <span
+              >{{ a.cancellationReason }} — {{ a.cancelledByName }},
+              {{ a.cancelledAt | date: 'dd/MM/yyyy HH:mm' }}</span
             >
-              Guardar
+          </div>
+        }
+
+        <section class="card panel">
+          <header class="panel__header">
+            <div>
+              <h2>Percurso</h2>
+              <p>Entrada, mudanças de cama e saída.</p>
+            </div>
+            <span class="count">{{ a.transfers.length }} transferência(s)</span>
+          </header>
+          <ol class="timeline">
+            @for (s of timeline(); track $index) {
+              <li class="timeline__item timeline__item--{{ s.tone }}">
+                <span class="timeline__dot" aria-hidden="true"></span>
+                <div>
+                  <strong>{{ s.title }}</strong>
+                  <small>{{ s.detail }}</small>
+                  @if (s.at) {
+                    <time>{{ s.at | date: 'dd/MM/yyyy HH:mm' }}</time>
+                  }
+                </div>
+              </li>
+            }
+          </ol>
+        </section>
+      </div>
+
+      <aside class="layout__side">
+        <section class="card panel">
+          <header class="panel__header">
+            <h2>Médico responsável</h2>
+            @if (active() && isDoctor() && panel() !== 'doctor') {
+              <button class="btn btn-small btn-secondary" type="button" (click)="open('doctor')">
+                Trocar
+              </button>
+            }
+          </header>
+          @if (panel() === 'doctor') {
+            <app-doctor-picker
+              label="Novo médico responsável"
+              [doctors]="doctors()"
+              [limit]="4"
+              (picked)="pickDoctor($event)"
+            />
+            <button
+              class="btn btn-small btn-secondary cancel-pick"
+              type="button"
+              (click)="panel.set(null)"
+            >
+              Cancelar
             </button>
           } @else {
-            {{ a.expectedDischargeDate ? (a.expectedDischargeDate | date: 'dd/MM/yyyy') : '—' }}
+            <div class="doctor">
+              <span class="avatar" aria-hidden="true">{{ initials(a.responsibleDoctorName) }}</span>
+              <strong>{{ a.responsibleDoctorName }}</strong>
+            </div>
           }
-        </dd>
-        @if (a.originEpisodeId) {
-          <dt>Origem</dt>
-          <dd><a [routerLink]="['/episodes', a.originEpisodeId]">Episódio de origem</a></dd>
-        }
-        @if (a.dischargedAt) {
-          <dt>Alta</dt>
-          <dd>
-            {{ a.dischargedAt | date: 'dd/MM/yyyy HH:mm' }} por {{ a.dischargedByName }} —
-            {{ a.dischargeCondition ? conditions[a.dischargeCondition] : '' }}
-          </dd>
-          <dt>Diagnóstico final</dt>
-          <dd>{{ a.dischargeDiagnosis }}</dd>
-          @if (a.dischargeSummary) {
-            <dt>Resumo</dt>
-            <dd>{{ a.dischargeSummary }}</dd>
-          }
-        }
-        @if (a.cancelledAt) {
-          <dt>Anulado</dt>
-          <dd>
-            {{ a.cancelledAt | date: 'dd/MM/yyyy HH:mm' }} por {{ a.cancelledByName }} —
-            {{ a.cancellationReason }}
-          </dd>
-        }
-      </dl>
-    </div>
+        </section>
 
-    <div class="card">
-      <h2>Mudanças de cama</h2>
-      @if (a.transfers.length === 0) {
-        <p class="muted">Sem transferências.</p>
-      } @else {
-        <ol class="transfers">
-          @for (t of a.transfers; track t.transferredAt) {
-            <li>
-              {{ t.transferredAt | date: 'dd/MM HH:mm' }} — {{ t.fromWardName }} ({{
-                t.fromBedCode
-              }}) → {{ t.toWardName }} ({{ t.toBedCode }}): {{ t.reason }}
-              <span class="muted">· {{ t.transferredByName }}</span>
-            </li>
+        @if (active()) {
+          <section class="card panel">
+            <header class="panel__header"><h2>Alta prevista</h2></header>
+            @if (canTransfer()) {
+              <div class="expected">
+                <input
+                  type="date"
+                  name="expected"
+                  aria-label="Alta prevista"
+                  [min]="today"
+                  [(ngModel)]="expected"
+                />
+                <button
+                  class="btn btn-small btn-secondary"
+                  type="button"
+                  [disabled]="busy()"
+                  (click)="saveExpected()"
+                >
+                  Guardar
+                </button>
+              </div>
+            } @else {
+              <p class="none">
+                {{
+                  a.expectedDischargeDate
+                    ? (a.expectedDischargeDate | date: 'dd/MM/yyyy')
+                    : 'Por definir.'
+                }}
+              </p>
+            }
+          </section>
+        }
+
+        <section class="card panel links">
+          <header class="panel__header"><h2>Ligações</h2></header>
+          <a [routerLink]="['/episodes', a.episodeId]">Episódio de internamento</a>
+          @if (a.originEpisodeId) {
+            <a [routerLink]="['/episodes', a.originEpisodeId]">Episódio de origem</a>
           }
-        </ol>
-      }
+          <a [routerLink]="['/inpatient/wards', a.wardId]">Mapa de camas · {{ a.wardName }}</a>
+          <a [routerLink]="['/patients', a.patientId]">Ficha do doente</a>
+        </section>
+      </aside>
     </div>
   } @else if (error(); as e) {
     <div class="alert alert-error" role="alert">{{ e }}</div>
   } @else {
-    <p class="empty" role="status">A carregar…</p>
+    <p class="card muted" role="status">A carregar…</p>
   }
 </section>

@@ -74,6 +74,7 @@ export class InpatientService {
       patientId?: string | null;
       doctorId?: string | null;
       page?: number;
+      size?: number;
     } = {},
   ): Observable<Page<Admission>> {
     let params = new HttpParams();

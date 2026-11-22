@@ -170,3 +170,37 @@ export function occupancy(w: Ward): number {
 export function canStillCancel(a: Admission, now = new Date()): boolean {
   return now.getTime() - new Date(a.admittedAt).getTime() < 24 * 3600 * 1000;
 }
+
+/** Ícone (caminho SVG 24×24) e cor de cada tipo de enfermaria. */
+export const WARD_TYPE_META: Record<WardType, { tone: string; icon: string }> = {
+  GENERAL: {
+    tone: 'teal',
+    icon: 'M3 18V8M3 14h18v4M21 14a3 3 0 0 0-3-3h-7v3M7 12.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z',
+  },
+  MEDICINE: {
+    tone: 'blue',
+    icon: 'M6 3v6a4 4 0 0 0 8 0V3M10 13v2a5 5 0 0 0 10 0v-2M20 11a2 2 0 1 0 0 0',
+  },
+  SURGERY: { tone: 'amber', icon: 'm14 4 6 6-9.5 9.5H4.5v-6L14 4ZM12 6l6 6' },
+  PEDIATRICS: {
+    tone: 'violet',
+    icon: 'M12 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM7 21v-5l-2-4h14l-2 4v5M10 21v-4h4v4',
+  },
+  MATERNITY: {
+    tone: 'rose',
+    icon: 'M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10Z',
+  },
+  ICU: { tone: 'rose', icon: 'M3 12h4l2-6 4 12 2-6h6' },
+  ISOLATION: { tone: 'amber', icon: 'M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6l-8-3ZM9 12h6' },
+  OTHER: { tone: 'slate', icon: 'M4 4h16v16H4zM4 10h16M10 4v16' },
+};
+
+/** Nível de ocupação para a cor da barra: normal, alta (≥70%) ou crítica (≥90%). */
+export function occupancyLevel(percent: number): 'ok' | 'high' | 'critical' {
+  return percent >= 90 ? 'critical' : percent >= 70 ? 'high' : 'ok';
+}
+
+/** Dias desde uma data (para "internado há N dias"). */
+export function daysSince(iso: string, now = new Date()): number {
+  return Math.max(0, Math.floor((now.getTime() - new Date(iso).getTime()) / 86_400_000));
+}

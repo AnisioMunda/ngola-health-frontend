@@ -1,0 +1,221 @@
+@use '../inpatient' as *;
+
+.back-btn {
+  margin-bottom: 1rem;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(18rem, 23rem) minmax(0, 1fr);
+  gap: 1.1rem;
+  align-items: start;
+}
+
+.ward-form {
+  position: sticky;
+  top: 1rem;
+  margin: 0;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem;
+}
+
+.span-2 {
+  grid-column: 1 / -1;
+}
+
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+/* ---------- Enfermarias ---------- */
+.wards {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.ward {
+  @include tones;
+
+  padding: 1rem 1.1rem;
+
+  &.inactive {
+    opacity: 0.65;
+  }
+
+  &.is-editing {
+    border-color: var(--card-accent);
+    box-shadow: 0 0 0 3px rgba(14, 137, 121, 0.12);
+  }
+}
+
+.ward__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.ward__icon {
+  @include icon-tile(2.4rem);
+}
+
+.ward__title {
+  min-width: 0;
+  flex: 1;
+
+  h2 {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+    margin: 0;
+    color: var(--card-title);
+    font-size: 1rem;
+
+    code {
+      padding: 0.05rem 0.4rem;
+      color: #53666d;
+      background: #f1f5f4;
+      border-radius: 0.35rem;
+      font-size: 0.74rem;
+    }
+  }
+
+  p {
+    margin: 0.15rem 0 0;
+    color: var(--card-muted);
+    font-size: 0.78rem;
+  }
+}
+
+.actions {
+  display: flex;
+  gap: 0.4rem;
+}
+
+/* Camas em cartões pequenos. */
+.bed-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 12.5rem), 1fr));
+  gap: 0.5rem;
+  margin: 0.9rem 0 0;
+  padding: 0.9rem 0 0;
+  list-style: none;
+  border-top: 1px solid var(--table-border);
+}
+
+.bed {
+  @include bed-tones;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.45rem 0.5rem 0.45rem 0.7rem;
+  background: var(--c-soft);
+  border-radius: 0.65rem;
+
+  &.inactive {
+    background: #f4f6f6;
+    opacity: 0.7;
+
+    i {
+      background: #b7c2c5;
+    }
+  }
+}
+
+.bed__info {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.45rem;
+
+  i {
+    @include dot(0.55rem);
+  }
+
+  strong {
+    color: var(--card-text);
+    font-size: 0.88rem;
+  }
+
+  small {
+    display: block;
+    color: var(--card-muted);
+    font-size: 0.72rem;
+    line-height: 1.25;
+  }
+}
+
+.bed__text {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.bed__type {
+  font-weight: 650;
+}
+
+.bed-list__empty {
+  color: var(--card-muted);
+  font-size: 0.82rem;
+}
+
+.add-bed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.6rem;
+  margin-top: 0.9rem;
+  padding-top: 0.9rem;
+  border-top: 1px dashed var(--card-border);
+
+  .field {
+    min-width: 8rem;
+  }
+}
+
+.empty-state {
+  @include empty-state;
+
+  small {
+    font-size: 0.78rem;
+  }
+}
+
+@media (max-width: 960px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ward-form {
+    position: static;
+  }
+}
+
+@media (max-width: 600px) {
+  .actions {
+    width: 100%;
+
+    > .btn {
+      flex: 1;
+    }
+  }
+
+  .add-bed .field {
+    min-width: 0;
+    flex: 1;
+  }
+}

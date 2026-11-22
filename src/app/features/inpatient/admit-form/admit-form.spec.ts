@@ -95,16 +95,13 @@ function render() {
 describe('AdmitForm', () => {
   it('só mostra enfermarias compatíveis com o sexo e camas livres', () => {
     const { el } = render();
-    const wards = [...el.querySelectorAll('select[name=ward] option')].map((o) =>
-      o.textContent?.trim(),
-    );
+    const wards = [...el.querySelectorAll('.ward-option strong')].map((o) => o.textContent?.trim());
     expect(wards.some((w) => w?.startsWith('Enf F'))).toBe(true);
     expect(wards.some((w) => w?.startsWith('Enf X'))).toBe(true);
     expect(wards.some((w) => w?.startsWith('Enf M'))).toBe(false);
-    const beds = [...el.querySelectorAll('select[name=bed] option')].map((o) =>
-      o.textContent?.trim(),
-    );
-    expect(beds).toEqual(['Seleccione…', '2']);
+    const beds = [...el.querySelectorAll('.bed-option strong')].map((o) => o.textContent?.trim());
+    expect(beds).toEqual(['2']);
+    expect(el.querySelector<HTMLInputElement>('input[name=bed]:checked')?.value).toBe('b2');
   });
 
   it('interna com a cama pré-seleccionada e o episódio de origem', () => {

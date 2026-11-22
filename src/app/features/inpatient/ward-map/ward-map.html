@@ -1,0 +1,201 @@
+<section class="page ward-map">
+  <a class="btn btn-small btn-secondary back-btn" routerLink="/inpatient">
+    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12 5-5 5 5 5" /></svg>
+    Enfermarias
+  </a>
+
+  <!-- Outras enfermarias (como os separadores do modelo) -->
+  @if (wards().length > 1) {
+    <nav class="ward-tabs" aria-label="Enfermarias">
+      @for (w of wards(); track w.id) {
+        <a
+          class="ward-tab"
+          [class.active]="w.id === id()"
+          [attr.aria-current]="w.id === id() ? 'page' : null"
+          [routerLink]="['/inpatient/wards', w.id]"
+        >
+          <span>{{ w.name }}</span>
+          <small [class.none]="w.available === 0">{{ w.available }}/{{ w.beds }} livres</small>
+        </a>
+      }
+    </nav>
+  }
+
+  @if (map(); as m) {
+    <header class="page-header ward-header ward-header--{{ typeMeta[m.ward.type].tone }}">
+      <div class="ward-header__title">
+        <span class="ward-header__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path [attr.d]="typeMeta[m.ward.type].icon" /></svg>
+        </span>
+        <div>
+          <h1>
+            {{ m.ward.name }} <code>{{ m.ward.code }}</code>
+          </h1>
+          <p class="muted">
+            {{ wardTypes[m.ward.type] }} · {{ genders[m.ward.genderPolicy]
+            }}{{ m.ward.floor ? ' · piso ' + m.ward.floor : '' }}
+          </p>
+        </div>
+      </div>
+      @if (canAdmit() && m.ward.available > 0) {
+        <a
+          class="btn btn-primary"
+          routerLink="/inpatient/admit"
+          [queryParams]="{ wardId: m.ward.id }"
+        >
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" /></svg>
+          Internar nesta enfermaria
+        </a>
+      }
+    </header>
+
+    @if (error(); as message) {
+      <div class="alert alert-error" role="alert">{{ message }}</div>
+    }
+
+    <!-- Resumo: estados (filtram o mapa) e ocupação -->
+    <div class="card summary">
+      <div class="summary__chips" role="group" aria-label="Filtrar camas por estado">
+        @for (s of statusKeys; track s) {
+          <button
+            class="state state--{{ s }}"
+            type="button"
+            [class.active]="filter() === s"
+            [attr.aria-pressed]="filter() === s"
+            (click)="toggleFilter(s)"
+          >
+            <i aria-hidden="true"></i>
+            <strong>{{ counts()[s] }}</strong> {{ statuses[s] }}
+          </button>
+        }
+      </div>
+      <div class="summary__occupancy">
+        <span>
+          <strong>{{ occupancy(m.ward) }}%</strong> de ocupação · {{ m.ward.occupied }}/{{
+            m.ward.beds
+          }}
+          camas
+        </span>
+        <span class="bar bar--{{ level(occupancy(m.ward)) }}" aria-hidden="true">
+          <span [style.width.%]="occupancy(m.ward)"></span>
+        </span>
+      </div>
+    </div>
+
+    <ul class="beds">
+      @for (b of visibleBeds(); track b.id) {
+        <li class="bed bed--{{ b.status }}">
+          <div class="head">
+            <span class="bed__code">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 18V8M3 14h18v4M21 14a3 3 0 0 0-3-3h-7v3" />
+                <circle cx="7" cy="11" r="1.5" />
+              </svg>
+              <strong>Cama {{ b.code }}</strong>
+            </span>
+            <span class="state-badge">{{ statuses[b.status] }}</span>
+          </div>
+          @if (b.type !== 'STANDARD') {
+            <small class="bed__type">{{ bedTypes[b.type] }}</small>
+          }
+
+          @if (b.occupant; as o) {
+            <div class="patient">
+              <span
+                class="avatar"
+                [class.avatar--female]="o.gender === 'FEMALE'"
+                aria-hidden="true"
+                >{{ initials(o.patientName) }}</span
+              >
+              <span class="patient__text">
+                <a class="occupant" [routerLink]="['/inpatient/admissions', o.admissionId]">
+                  {{ o.patientName }}
+                </a>
+                <small
+                  >{{ o.age ?? '?' }} anos{{ o.gender ? ' · ' + patientGenders[o.gender] : '' }} ·
+                  proc. {{ o.patientRecordNumber }}</small
+                >
+              </span>
+            </div>
+            <dl class="bed__facts">
+              <div>
+                <dt>Internado</dt>
+                <dd>{{ o.admittedAt | date: 'dd/MM' }} · {{ daysSince(o.admittedAt) }} dia(s)</dd>
+              </div>
+              <div>
+                <dt>Médico</dt>
+                <dd>{{ o.responsibleDoctorName }}</dd>
+              </div>
+              @if (o.expectedDischargeDate) {
+                <div>
+                  <dt>Alta prevista</dt>
+                  <dd>{{ o.expectedDischargeDate | date: 'dd/MM' }}</dd>
+                </div>
+              }
+            </dl>
+          } @else {
+            <div class="bed__empty">
+              @if (b.statusNote) {
+                <small>{{ b.statusNote }}</small>
+              } @else {
+                <small>{{
+                  b.status === 'AVAILABLE'
+                    ? 'Pronta a receber doente.'
+                    : b.status === 'CLEANING'
+                      ? 'A aguardar limpeza.'
+                      : 'Indisponível.'
+                }}</small>
+              }
+            </div>
+            <div class="actions">
+              @if (b.status === 'AVAILABLE' && canAdmit()) {
+                <a
+                  class="btn btn-small btn-primary"
+                  routerLink="/inpatient/admit"
+                  [queryParams]="{ wardId: m.ward.id, bedId: b.id }"
+                  >Internar</a
+                >
+              }
+              @if (canKeep()) {
+                @if (b.status !== 'AVAILABLE') {
+                  <button
+                    class="btn btn-small btn-secondary"
+                    type="button"
+                    [disabled]="busy()"
+                    (click)="setStatus(b, 'AVAILABLE')"
+                  >
+                    {{ b.status === 'CLEANING' ? 'Limpa' : 'Disponível' }}
+                  </button>
+                }
+                @if (b.status !== 'MAINTENANCE') {
+                  <button
+                    class="btn btn-small btn-secondary"
+                    type="button"
+                    [disabled]="busy()"
+                    (click)="setStatus(b, 'MAINTENANCE')"
+                  >
+                    Manutenção
+                  </button>
+                }
+              }
+            </div>
+          }
+        </li>
+      } @empty {
+        <li class="card empty-state">
+          <svg viewBox="0 0 48 48" aria-hidden="true">
+            <path d="M6 36V16M6 28h36v8M42 28a6 6 0 0 0-6-6H22v6" />
+            <circle cx="14" cy="22" r="3" />
+          </svg>
+          <p>
+            {{ filter() ? 'Nenhuma cama neste estado.' : 'Esta enfermaria ainda não tem camas.' }}
+          </p>
+        </li>
+      }
+    </ul>
+  } @else if (error(); as message) {
+    <div class="alert alert-error" role="alert">{{ message }}</div>
+  } @else {
+    <p class="card empty-state" role="status">A carregar…</p>
+  }
+</section>
