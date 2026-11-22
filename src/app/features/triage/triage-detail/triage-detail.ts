@@ -19,7 +19,7 @@ import { DoctorPicker } from '../../../shared/doctor-picker/doctor-picker';
 import { PatientPicker } from '../../../shared/patient-picker/patient-picker';
 import { PickedCard } from '../../../shared/picked-card/picked-card';
 import { initialsOf } from '../../../shared/search-picker/search-picker';
-import { Doctor } from '../../episodes/data/episode.model';
+import { Doctor, Vitals } from '../../episodes/data/episode.model';
 import { EpisodeService } from '../../episodes/data/episode.service';
 import { GENDER_LABELS, PatientSummary } from '../../patients/data/patient.model';
 import {
@@ -30,6 +30,7 @@ import {
   TriagePriority,
 } from '../data/triage.model';
 import { TriageService } from '../data/triage.service';
+import { isVitalOutOfRange } from '../data/vital-ranges';
 
 /** Um sinal vital em mosaico; "alert" assinala valores fora do intervalo habitual do adulto. */
 export interface VitalTile {
@@ -76,6 +77,7 @@ export class TriageDetail implements OnInit {
     () => !!this.record() && !this.record()!.identified && this.isStaff(),
   );
   protected readonly canClose = computed(() => this.status() === 'IN_PROGRESS' && this.isStaff());
+  protected readonly canRecall = this.canClose;
 
   protected newPriority: TriagePriority | '' = '';
   protected reason = '';
@@ -88,7 +90,12 @@ export class TriageDetail implements OnInit {
     const closed = t.status === 'COMPLETED' || t.status === 'LEFT';
     return [
       { label: 'Triado', at: t.triagedAt, by: t.triagedByName, done: true },
-      { label: 'Chamado', at: t.calledAt, by: t.calledByName, done: !!t.calledAt },
+      {
+        label: t.callCount > 1 ? `Chamado (${t.callCount}×)` : 'Chamado',
+        at: t.calledAt,
+        by: t.calledByName,
+        done: !!t.calledAt,
+      },
       {
         label: t.status === 'LEFT' ? 'Saiu sem ser atendido' : 'Concluído',
         at: t.closedAt,
@@ -104,29 +111,26 @@ export class TriageDetail implements OnInit {
     if (!v) return [];
     const tiles: VitalTile[] = [];
     if (v.systolicBp && v.diastolicBp) {
-      const alert = v.systolicBp >= 140 || v.systolicBp < 90 || v.diastolicBp >= 90;
       tiles.push({
         label: 'Tensão arterial',
         value: `${v.systolicBp}/${v.diastolicBp}`,
         unit: 'mmHg',
-        alert,
+        alert:
+          isVitalOutOfRange('systolicBp', v.systolicBp) ||
+          isVitalOutOfRange('diastolicBp', v.diastolicBp),
       });
     }
-    const add = (
-      label: string,
-      value: number | null,
-      unit: string,
-      alert: (n: number) => boolean,
-    ) => {
+    const add = (label: string, key: keyof Vitals, unit: string) => {
+      const value = v[key];
       if (value !== null && value !== undefined)
-        tiles.push({ label, value: `${value}`, unit, alert: alert(value) });
+        tiles.push({ label, value: `${value}`, unit, alert: isVitalOutOfRange(key, value) });
     };
-    add('Frequência cardíaca', v.heartRate, 'bpm', (n) => n > 100 || n < 50);
-    add('Frequência respiratória', v.respiratoryRate, 'cpm', (n) => n > 20 || n < 12);
-    add('Temperatura', v.temperature, '°C', (n) => n >= 37.8 || n < 35);
-    add('Saturação O₂', v.oxygenSaturation, '%', (n) => n < 95);
-    add('Peso', v.weightKg, 'kg', () => false);
-    add('Altura', v.heightCm, 'cm', () => false);
+    add('Frequência cardíaca', 'heartRate', 'bpm');
+    add('Frequência respiratória', 'respiratoryRate', 'cpm');
+    add('Temperatura', 'temperature', '°C');
+    add('Saturação O₂', 'oxygenSaturation', '%');
+    add('Peso', 'weightKg', 'kg');
+    add('Altura', 'heightCm', 'cm');
     return tiles;
   });
 
@@ -180,6 +184,11 @@ export class TriageDetail implements OnInit {
 
   call(): void {
     this.run(this.triage.call(this.id()));
+  }
+
+  /** Volta a anunciar a senha no ecrã de chamadas. */
+  recall(): void {
+    this.run(this.triage.recall(this.id()));
   }
 
   openEpisode(): void {

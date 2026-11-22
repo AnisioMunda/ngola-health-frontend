@@ -30,6 +30,8 @@ function t(partial: Partial<Triage>): Triage {
     triagedByName: null,
     calledAt: null,
     calledByName: null,
+    callCount: 0,
+    lastCalledAt: null,
     closedAt: null,
     closedByName: null,
     episodeId: null,

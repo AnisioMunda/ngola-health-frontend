@@ -1,0 +1,128 @@
+<div class="screen">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand__mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>
+      </span>
+      <div>
+        <strong>Urgência</strong>
+        <small>Ecrã de chamadas</small>
+      </div>
+    </div>
+
+    <div class="clock" aria-live="off">
+      <strong>{{ now() | date: 'HH:mm' }}</strong>
+      <small class="cap">{{ now() | date: "EEEE, d 'de' MMMM" }}</small>
+    </div>
+
+    <div class="controls">
+      @if (offline()) {
+        <span class="offline" role="status">Sem ligação ao servidor</span>
+      }
+      <button
+        class="control"
+        type="button"
+        [attr.aria-pressed]="soundOn()"
+        (click)="toggleSound($event)"
+      >
+        @if (soundOn()) {
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <path d="M3 8v4h3l4 3V5L6 8H3Zm10-1.5a4.5 4.5 0 0 1 0 7M15 4a8 8 0 0 1 0 12" />
+          </svg>
+          Som activo
+        } @else {
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <path d="M3 8v4h3l4 3V5L6 8H3Zm10 0 4 4m0-4-4 4" />
+          </svg>
+          Som desligado
+        }
+      </button>
+      <button class="control" type="button" (click)="toggleFullscreen($event)">
+        <svg viewBox="0 0 20 20" aria-hidden="true">
+          <path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4" />
+        </svg>
+        Ecrã inteiro
+      </button>
+    </div>
+  </header>
+
+  <main class="body">
+    <!-- Senha chamada -->
+    <section class="calling" aria-live="assertive" aria-atomic="true">
+      @if (current(); as c) {
+        <p class="calling__label">Senha chamada</p>
+        <div
+          class="ticket ticket--{{ c.priority }}"
+          [class.flash]="flashing()"
+          [attr.aria-label]="'Senha ' + c.queueNumber"
+        >
+          {{ c.queueNumber }}
+        </div>
+        <p class="calling__where">Dirija-se ao atendimento</p>
+        <p class="calling__meta">
+          <span class="dot dot--{{ c.priority }}" aria-hidden="true"></span>
+          {{ priorityLabels[c.priority] }} · {{ c.calledAt | date: 'HH:mm' }}
+          @if (c.callCount > 1) {
+            · chamada {{ c.callCount }}×
+          }
+        </p>
+      } @else {
+        <p class="idle">Aguarde que a sua senha seja chamada</p>
+      }
+    </section>
+
+    <aside class="side">
+      <section>
+        <h2>Últimas chamadas</h2>
+        @if (history().length === 0) {
+          <p class="empty">—</p>
+        } @else {
+          <ol class="recent">
+            @for (t of history(); track t.id) {
+              <li class="recent__item recent__item--{{ t.priority }}">
+                <strong>{{ t.queueNumber }}</strong>
+                <span>{{ label(t.priority) }}</span>
+                <time>{{ t.calledAt | date: 'HH:mm' }}</time>
+              </li>
+            }
+          </ol>
+        }
+      </section>
+
+      <section>
+        <h2>
+          Em espera <span class="count">{{ board()?.waiting?.length ?? 0 }}</span>
+        </h2>
+        @if ((board()?.waiting?.length ?? 0) === 0) {
+          <p class="empty">Ninguém em espera.</p>
+        } @else {
+          <ul class="waiting">
+            @for (w of board()!.waiting; track w.queueNumber) {
+              <li class="chip chip--{{ w.priority }}" [title]="priorityLabels[w.priority]">
+                {{ w.queueNumber }}
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    </aside>
+  </main>
+
+  <footer class="legend" aria-label="Prioridades">
+    <span><i class="dot dot--RED"></i> Imediato</span>
+    <span><i class="dot dot--ORANGE"></i> Muito urgente</span>
+    <span><i class="dot dot--YELLOW"></i> Urgente</span>
+    <span><i class="dot dot--GREEN"></i> Pouco urgente</span>
+    <span><i class="dot dot--BLUE"></i> Não urgente</span>
+    <em>Os doentes são chamados por prioridade clínica, não por ordem de chegada.</em>
+  </footer>
+
+  @if (needsTap()) {
+    <div class="tap" role="button" tabindex="0" (keydown.enter)="onAnyClick()">
+      <svg viewBox="0 0 20 20" aria-hidden="true">
+        <path d="M3 8v4h3l4 3V5L6 8H3Zm10-1.5a4.5 4.5 0 0 1 0 7" />
+      </svg>
+      Toque no ecrã para activar o som das chamadas
+    </div>
+  }
+</div>

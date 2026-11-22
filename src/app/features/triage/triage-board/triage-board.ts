@@ -19,20 +19,12 @@ import { StatCard } from '../../../shared/ui/stat-card/stat-card';
 import {
   PRIORITIES,
   PRIORITY_LABELS,
+  PRIORITY_TARGET_MINUTES,
   TRIAGE_STATUS_LABELS,
   Triage,
   TriageStats,
 } from '../data/triage.model';
 import { TriageService } from '../data/triage.service';
-
-/** Tempos-alvo de Manchester (minutos), iguais aos do servidor (app.triage.target-minutes). */
-const TARGET_MINUTES: Record<string, number> = {
-  RED: 0,
-  ORANGE: 10,
-  YELLOW: 60,
-  GREEN: 120,
-  BLUE: 240,
-};
 
 /** Intervalo de actualização automática do quadro (ms). */
 export const REFRESH_MS = 30_000;
@@ -68,7 +60,7 @@ export class TriageBoard implements OnInit {
     this.queue().filter((t) => t.status === 'IN_PROGRESS'),
   );
 
-  protected readonly targets = TARGET_MINUTES;
+  protected readonly targets = PRIORITY_TARGET_MINUTES;
   protected readonly refreshSeconds = REFRESH_MS / 1000;
 
   /** "Vermelho · Imediato" → ["Vermelho", "Imediato"]. */
@@ -125,6 +117,11 @@ export class TriageBoard implements OnInit {
 
   protected call(t: Triage): void {
     this.act(t, () => this.triage.call(t.id));
+  }
+
+  /** O doente não respondeu: volta a anunciar a senha no ecrã de chamadas. */
+  protected recall(t: Triage): void {
+    this.act(t, () => this.triage.recall(t.id));
   }
 
   protected markLeft(t: Triage): void {

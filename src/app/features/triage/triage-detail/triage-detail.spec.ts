@@ -32,6 +32,8 @@ function record(status: TriageStatus, identified: boolean): Triage {
     triagedByName: 'Enf. Ana',
     calledAt: null,
     calledByName: null,
+    callCount: 0,
+    lastCalledAt: null,
     closedAt: null,
     closedByName: null,
     episodeId: null,

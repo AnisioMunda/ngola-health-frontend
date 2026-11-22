@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { environment } from '../../../../environments/environment';
-import { CreateTriage, Triage, TriagePriority, TriageStats } from './triage.model';
+import { CallBoard, CreateTriage, Triage, TriagePriority, TriageStats } from './triage.model';
 
 @Injectable({ providedIn: 'root' })
 export class TriageService {
@@ -12,6 +12,11 @@ export class TriageService {
 
   queue(): Observable<Triage[]> {
     return this.http.get<Triage[]>(`${this.baseUrl}/queue`);
+  }
+
+  /** Ecrã de chamadas (sem nomes). */
+  calls(): Observable<CallBoard> {
+    return this.http.get<CallBoard>(`${this.baseUrl}/calls`);
   }
 
   stats(): Observable<TriageStats> {
@@ -40,6 +45,11 @@ export class TriageService {
 
   call(id: string): Observable<Triage> {
     return this.http.patch<Triage>(`${this.url(id)}/call`, null);
+  }
+
+  /** Chama de novo um doente em atendimento que não respondeu. */
+  recall(id: string): Observable<Triage> {
+    return this.http.patch<Triage>(`${this.url(id)}/recall`, null);
   }
 
   openEpisode(id: string, doctorId: string | null): Observable<Triage> {

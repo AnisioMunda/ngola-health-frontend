@@ -37,6 +37,15 @@ export const routes: Routes = [
     loadChildren: () => import('./features/portal/portal.routes').then((m) => m.PORTAL_ROUTES),
   },
   {
+    // Ecrã de chamadas para o televisor da sala de espera: ecrã inteiro, sem o menu da aplicação.
+    path: 'triage/display',
+    title: 'Chamadas · Urgência',
+    canActivate: [authGuard, passwordChangedGuard, staffGuard, roleGuard],
+    data: { roles: ACCESS.patientsRead },
+    loadComponent: () =>
+      import('./features/triage/call-display/call-display').then((m) => m.CallDisplay),
+  },
+  {
     path: '',
     component: Shell,
     canActivate: [authGuard, passwordChangedGuard, staffGuard],

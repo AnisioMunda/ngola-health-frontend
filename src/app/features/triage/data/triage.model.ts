@@ -6,6 +6,15 @@ export type TriageStatus = 'WAITING' | 'IN_PROGRESS' | 'COMPLETED' | 'LEFT';
 
 export const PRIORITIES: TriagePriority[] = ['RED', 'ORANGE', 'YELLOW', 'GREEN', 'BLUE'];
 
+/** Tempos-alvo de Manchester (minutos), iguais aos do servidor (app.triage.target-minutes). */
+export const PRIORITY_TARGET_MINUTES: Record<TriagePriority, number> = {
+  RED: 0,
+  ORANGE: 10,
+  YELLOW: 60,
+  GREEN: 120,
+  BLUE: 240,
+};
+
 /** Designações do protocolo de Manchester. */
 export const PRIORITY_LABELS: Record<TriagePriority, string> = {
   RED: 'Vermelho · Imediato',
@@ -50,6 +59,9 @@ export interface Triage {
   triagedByName: string | null;
   calledAt: string | null;
   calledByName: string | null;
+  /** Vezes que a senha foi chamada (mais de 1 = chamada de novo). */
+  callCount: number;
+  lastCalledAt: string | null;
   closedAt: string | null;
   closedByName: string | null;
   episodeId: string | null;
@@ -81,4 +93,25 @@ export interface CreateTriage {
   painScale: number | null;
   notes: string | null;
   vitals: Partial<Vitals> | null;
+}
+
+/** Ecrã de chamadas: só senhas e prioridades (o ecrã está à vista do público). */
+export interface CallBoard {
+  serverTime: string;
+  recent: CalledTicket[];
+  waiting: WaitingTicket[];
+}
+
+export interface CalledTicket {
+  id: string;
+  queueNumber: number;
+  priority: TriagePriority;
+  calledAt: string;
+  /** Muda quando a senha é chamada de novo. */
+  callCount: number;
+}
+
+export interface WaitingTicket {
+  queueNumber: number;
+  priority: TriagePriority;
 }

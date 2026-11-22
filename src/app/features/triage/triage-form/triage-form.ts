@@ -4,8 +4,16 @@ import { Router, RouterLink } from '@angular/router';
 
 import { toApiError } from '../../../core/http/api-error';
 import { PatientPicker } from '../../../shared/patient-picker/patient-picker';
+import { PickedCard } from '../../../shared/picked-card/picked-card';
 import { GENDER_LABELS, Gender, PatientSummary } from '../../patients/data/patient.model';
-import { PRIORITIES, PRIORITY_LABELS, TriagePriority } from '../data/triage.model';
+import { Vitals } from '../../episodes/data/episode.model';
+import {
+  PRIORITIES,
+  PRIORITY_LABELS,
+  PRIORITY_TARGET_MINUTES,
+  TriagePriority,
+} from '../data/triage.model';
+import { isVitalOutOfRange } from '../data/vital-ranges';
 import { TriageService } from '../data/triage.service';
 
 const range = (min: number, max: number) => [Validators.min(min), Validators.max(max)];
@@ -13,7 +21,7 @@ const range = (min: number, max: number) => [Validators.min(min), Validators.max
 /** Nova triagem: doente registado ou provisório, prioridade obrigatória. */
 @Component({
   selector: 'app-triage-form',
-  imports: [ReactiveFormsModule, RouterLink, PatientPicker],
+  imports: [ReactiveFormsModule, RouterLink, PatientPicker, PickedCard],
   templateUrl: './triage-form.html',
   styleUrl: './triage-form.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -47,7 +55,50 @@ export class TriageForm {
     respiratoryRate: [null as number | null, range(4, 80)],
     temperature: [null as number | null, range(30, 45)],
     oxygenSaturation: [null as number | null, range(50, 100)],
+    weightKg: [null as number | null, range(0.3, 500)],
+    heightCm: [null as number | null, range(20, 250)],
   });
+
+  protected readonly targets = PRIORITY_TARGET_MINUTES;
+  protected readonly painLevels = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+
+  /** Campos dos sinais vitais, pela ordem do ecrã (rótulo, unidade, passo e intervalo aceite). */
+  protected readonly vitalFields: {
+    key: keyof Vitals;
+    label: string;
+    unit: string;
+    step?: string;
+    placeholder: string;
+  }[] = [
+    { key: 'systolicBp', label: 'TA sistólica', unit: 'mmHg', placeholder: '120' },
+    { key: 'diastolicBp', label: 'TA diastólica', unit: 'mmHg', placeholder: '80' },
+    { key: 'heartRate', label: 'Frequência cardíaca', unit: 'bpm', placeholder: '72' },
+    { key: 'respiratoryRate', label: 'Frequência respiratória', unit: 'cpm', placeholder: '16' },
+    { key: 'temperature', label: 'Temperatura', unit: '°C', step: '0.1', placeholder: '36.5' },
+    { key: 'oxygenSaturation', label: 'Saturação O₂', unit: '%', placeholder: '98' },
+    { key: 'weightKg', label: 'Peso', unit: 'kg', step: '0.1', placeholder: '70' },
+    { key: 'heightCm', label: 'Altura', unit: 'cm', placeholder: '170' },
+  ];
+
+  /** "Vermelho · Imediato" → ["Vermelho", "Imediato"]. */
+  protected labelParts(p: TriagePriority): [string, string] {
+    const [colour, meaning] = PRIORITY_LABELS[p].split(' · ');
+    return [colour, meaning ?? ''];
+  }
+
+  protected outOfRange(key: keyof Vitals): boolean {
+    const control = this.form.get(key);
+    return !!control?.valid && isVitalOutOfRange(key, control.value as number | null);
+  }
+
+  protected invalid(key: string): boolean {
+    const control = this.form.get(key);
+    return !!control && control.invalid && (control.touched || control.dirty);
+  }
+
+  protected selectedPriority(): TriagePriority | null {
+    return (this.form.controls.priority.value as TriagePriority) || null;
+  }
 
   protected setMode(mode: 'registered' | 'provisional'): void {
     this.mode.set(mode);
@@ -84,6 +135,8 @@ export class TriageForm {
       respiratoryRate: v.respiratoryRate,
       temperature: v.temperature,
       oxygenSaturation: v.oxygenSaturation,
+      weightKg: v.weightKg,
+      heightCm: v.heightCm,
     };
     this.saving.set(true);
     this.error.set(null);

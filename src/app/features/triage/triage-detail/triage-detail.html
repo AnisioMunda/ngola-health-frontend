@@ -74,6 +74,14 @@
               Saiu sem ser atendido
             </button>
           }
+          @if (canRecall()) {
+            <button class="btn btn-secondary" type="button" [disabled]="busy()" (click)="recall()">
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <path d="M4 8v4h3l4 3V5L7 8H4Zm10-1a4 4 0 0 1 0 6" />
+              </svg>
+              Chamar novamente
+            </button>
+          }
           @if (canCall()) {
             <button class="btn btn-primary" type="button" [disabled]="busy()" (click)="call()">
               <svg viewBox="0 0 20 20" aria-hidden="true">

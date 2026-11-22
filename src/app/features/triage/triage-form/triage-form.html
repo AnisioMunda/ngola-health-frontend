@@ -1,58 +1,118 @@
-<section class="page narrow">
+<section class="page triage-form">
+  <a class="btn btn-small btn-secondary back-btn" routerLink="/triage">
+    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12 5-5 5 5 5" /></svg>
+    Triagem
+  </a>
+
   <header class="page-header">
     <div>
-      <a class="btn-link back" routerLink="/triage">← Triagem</a>
       <h1>Nova triagem</h1>
+      <p class="muted">
+        Avaliação de Manchester. Ao registar, o doente recebe uma senha e entra na fila por
+        prioridade.
+      </p>
     </div>
   </header>
 
-  <fieldset class="card">
-    <legend>Doente</legend>
+  <!-- 1. Doente -->
+  <section class="card form-card">
+    <header class="form-card__header">
+      <span class="form-card__icon form-card__icon--blue" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+          <circle cx="12" cy="8" r="4" />
+          <path d="M4 21c0-4 3.6-7 8-7s8 3 8 7" />
+        </svg>
+      </span>
+      <div>
+        <h2>Doente</h2>
+        <p>Paciente já registado ou, numa urgência, provisório para identificar depois.</p>
+      </div>
+    </header>
+
     <div class="mode" role="radiogroup" aria-label="Identificação do doente">
-      <label class="check-inline">
+      <label class="mode__option" [class.selected]="mode() === 'registered'">
         <input
           type="radio"
           name="mode"
+          aria-label="Paciente registado"
           [checked]="mode() === 'registered'"
           (change)="setMode('registered')"
         />
-        Paciente registado
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="4" y="3" width="16" height="18" rx="2" />
+          <path d="M8 8h8M8 12h8M8 16h5" />
+        </svg>
+        <span>
+          <strong>Paciente registado</strong>
+          <small>Pesquisar pelo nome, processo, BI ou telefone</small>
+        </span>
       </label>
-      <label class="check-inline">
+      <label class="mode__option" [class.selected]="mode() === 'provisional'">
         <input
           type="radio"
           name="mode"
+          aria-label="Provisório (identificar depois)"
           [checked]="mode() === 'provisional'"
           (change)="setMode('provisional')"
         />
-        Provisório (identificar depois)
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="8" r="4" />
+          <path d="M4 21c0-4 3.6-7 8-7s8 3 8 7M18 3l3 3m0-3-3 3" />
+        </svg>
+        <span>
+          <strong>Provisório</strong>
+          <small>Sem identificação; associa-se ao processo mais tarde</small>
+        </span>
       </label>
     </div>
+
     @if (mode() === 'registered') {
       @if (patient(); as p) {
-        <p class="chosen">
-          <strong>{{ p.fullName }}</strong> · processo <code>{{ p.recordNumber }}</code> ·
-          {{ p.age }} anos
-          <button class="btn-link" type="button" (click)="patient.set(null)">Trocar</button>
-        </p>
+        <app-picked-card
+          [title]="p.fullName"
+          [subtitle]="'Processo ' + p.recordNumber + ' · ' + p.age + ' anos'"
+          [tone]="p.gender === 'FEMALE' ? 'rose' : 'blue'"
+          (change)="patient.set(null)"
+        />
       } @else {
         <app-patient-picker (picked)="patient.set($event)" />
       }
     }
-  </fieldset>
+  </section>
 
   <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
     @if (mode() === 'provisional') {
-      <fieldset class="card">
-        <legend>Dados provisórios</legend>
+      <section class="card form-card">
+        <header class="form-card__header">
+          <span class="form-card__icon form-card__icon--rose" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="M12 3 2.5 20h19L12 3Z" />
+              <path d="M12 10v4m0 3h.01" />
+            </svg>
+          </span>
+          <div>
+            <h2>Dados provisórios</h2>
+            <p>O que se sabe do doente; identifique-o assim que possível.</p>
+          </div>
+        </header>
         <div class="grid">
-          <label class="field">
+          <label class="field span-2">
             <span>Nome provisório *</span>
-            <input formControlName="tempName" maxlength="200" />
+            <input
+              formControlName="tempName"
+              maxlength="200"
+              placeholder="Ex.: Desconhecido, homem de camisola azul"
+            />
+            @if (invalid('tempName')) {
+              <small class="field-error">Indique um nome provisório.</small>
+            }
           </label>
           <label class="field">
             <span>Idade aproximada</span>
-            <input formControlName="tempAge" type="number" min="0" max="130" />
+            <input formControlName="tempAge" type="number" min="0" max="130" placeholder="40" />
+            @if (invalid('tempAge')) {
+              <small class="field-error">Entre 0 e 130 anos.</small>
+            }
           </label>
           <label class="field">
             <span>Sexo</span>
@@ -64,73 +124,196 @@
             </select>
           </label>
         </div>
-      </fieldset>
+      </section>
     }
 
-    <fieldset class="card">
-      <legend>Prioridade *</legend>
-      <div class="priorities" role="radiogroup" aria-label="Prioridade">
+    <!-- 2. Prioridade de Manchester -->
+    <section class="card form-card">
+      <header class="form-card__header">
+        <span class="form-card__icon form-card__icon--rose" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <path d="M3 12h4l2-6 4 12 2-6h6" />
+          </svg>
+        </span>
+        <div>
+          <h2>Prioridade de Manchester *</h2>
+          <p>Define a ordem da fila e o tempo-alvo até o doente ser chamado.</p>
+        </div>
+      </header>
+
+      <div
+        class="priorities"
+        role="radiogroup"
+        aria-label="Prioridade"
+        [class.has-error]="invalid('priority')"
+      >
         @for (p of priorities; track p) {
           <label
-            class="prio-option prio-{{ p }}"
+            class="prio-card prio-card--{{ p }}"
             [class.selected]="form.controls.priority.value === p"
           >
-            <input type="radio" formControlName="priority" [value]="p" />
-            {{ priorityLabels[p] }}
+            <input
+              type="radio"
+              formControlName="priority"
+              [value]="p"
+              [attr.aria-label]="priorityLabels[p]"
+            />
+            <span class="prio-card__dot" aria-hidden="true"></span>
+            <strong>{{ labelParts(p)[1] }}</strong>
+            <small>{{ labelParts(p)[0] }}</small>
+            <span class="prio-card__target">
+              {{ targets[p] === 0 ? 'Atendimento imediato' : 'Até ' + targets[p] + ' min' }}
+            </span>
           </label>
         }
       </div>
-      @if (form.controls.priority.invalid && form.controls.priority.touched) {
+      @if (invalid('priority')) {
         <small class="field-error">Seleccione a prioridade.</small>
       }
-    </fieldset>
+    </section>
 
-    <fieldset class="card">
-      <legend>Avaliação</legend>
-      <div class="grid">
-        <label class="field span-2">
-          <span>Queixa principal *</span>
-          <input formControlName="chiefComplaint" maxlength="500" />
-        </label>
-        <label class="field">
-          <span>Dor (0–10)</span>
-          <input formControlName="painScale" type="number" min="0" max="10" />
-        </label>
-        <label class="field"
-          ><span>TA sistólica</span><input formControlName="systolicBp" type="number"
-        /></label>
-        <label class="field"
-          ><span>TA diastólica</span><input formControlName="diastolicBp" type="number"
-        /></label>
-        <label class="field"
-          ><span>FC (bpm)</span><input formControlName="heartRate" type="number"
-        /></label>
-        <label class="field"
-          ><span>FR (cpm)</span><input formControlName="respiratoryRate" type="number"
-        /></label>
-        <label class="field"
-          ><span>Temperatura (°C)</span
-          ><input formControlName="temperature" type="number" step="0.1"
-        /></label>
-        <label class="field"
-          ><span>SpO₂ (%)</span><input formControlName="oxygenSaturation" type="number"
-        /></label>
-        <label class="field span-2">
-          <span>Notas</span>
-          <textarea formControlName="notes" rows="2"></textarea>
-        </label>
+    <!-- 3. Queixa e dor -->
+    <section class="card form-card">
+      <header class="form-card__header">
+        <span class="form-card__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <path d="M4 5h16v11H8l-4 4V5Z" />
+            <path d="M8 9h8M8 12h5" />
+          </svg>
+        </span>
+        <div>
+          <h2>Queixa e dor</h2>
+          <p>O motivo da vinda, nas palavras do doente, e a intensidade da dor.</p>
+        </div>
+      </header>
+
+      <label class="field">
+        <span>Queixa principal *</span>
+        <input
+          formControlName="chiefComplaint"
+          maxlength="500"
+          placeholder="Ex.: dor torácica há 1 hora, com sudorese"
+        />
+        @if (invalid('chiefComplaint')) {
+          <small class="field-error">Descreva a queixa principal.</small>
+        }
+      </label>
+
+      <fieldset class="pain">
+        <legend>
+          Dor (0–10)
+          <span class="field-hint">0 = sem dor · 10 = pior dor imaginável</span>
+        </legend>
+        <div class="pain__scale">
+          @for (n of painLevels; track n) {
+            <label
+              class="pain__level"
+              [class.mid]="n >= 4"
+              [class.high]="n >= 7"
+              [class.selected]="form.controls.painScale.value === n"
+            >
+              <input
+                type="radio"
+                formControlName="painScale"
+                [value]="n"
+                [attr.aria-label]="'Dor ' + n"
+              />
+              {{ n }}
+            </label>
+          }
+          @if (form.controls.painScale.value !== null) {
+            <button
+              class="btn btn-small btn-link pain__clear"
+              type="button"
+              (click)="form.controls.painScale.setValue(null)"
+            >
+              Limpar
+            </button>
+          }
+        </div>
+      </fieldset>
+    </section>
+
+    <!-- 4. Sinais vitais -->
+    <section class="card form-card">
+      <header class="form-card__header">
+        <span class="form-card__icon form-card__icon--blue" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10Z" />
+          </svg>
+        </span>
+        <div>
+          <h2>Sinais vitais</h2>
+          <p>Preencha os que mediu; os valores fora do habitual ficam assinalados.</p>
+        </div>
+      </header>
+
+      <div class="vitals">
+        @for (f of vitalFields; track f.key) {
+          <label class="field vital" [class.vital--alert]="outOfRange(f.key)">
+            <span>{{ f.label }}</span>
+            <span class="vital__input">
+              <input
+                type="number"
+                [formControlName]="f.key"
+                [attr.step]="f.step ?? 1"
+                [placeholder]="f.placeholder"
+                inputmode="decimal"
+              />
+              <em>{{ f.unit }}</em>
+            </span>
+            @if (invalid(f.key)) {
+              <small class="field-error">Valor fora do aceitável.</small>
+            } @else if (outOfRange(f.key)) {
+              <small class="vital__flag">Fora do habitual</small>
+            }
+          </label>
+        }
       </div>
-    </fieldset>
+
+      <label class="field notes">
+        <span>Notas de triagem</span>
+        <textarea
+          formControlName="notes"
+          rows="3"
+          placeholder="Observações, alergias referidas, acompanhante…"
+        ></textarea>
+      </label>
+    </section>
 
     @if (error(); as message) {
       <div class="alert alert-error" role="alert">{{ message }}</div>
     }
 
-    <div class="form-actions">
-      <a class="btn btn-secondary" routerLink="/triage">Cancelar</a>
-      <button class="btn btn-primary" type="submit" [disabled]="saving()">
-        {{ saving() ? 'A registar…' : 'Registar e atribuir senha' }}
-      </button>
-    </div>
+    <footer class="form-footer">
+      <div class="summary">
+        @if (selectedPriority(); as p) {
+          <span class="summary__dot summary__dot--{{ p }}" aria-hidden="true"></span>
+          <span>
+            <strong>{{ priorityLabels[p] }}</strong>
+            <small>{{
+              targets[p] === 0 ? 'Atendimento imediato' : 'Tempo-alvo ' + targets[p] + ' min'
+            }}</small>
+          </span>
+        } @else {
+          <span class="summary__dot" aria-hidden="true"></span>
+          <span>
+            <strong>Prioridade por escolher</strong>
+            <small>A senha é atribuída ao registar</small>
+          </span>
+        }
+      </div>
+      <div class="form-footer__actions">
+        <a class="btn btn-secondary" routerLink="/triage">Cancelar</a>
+        <button class="btn btn-primary" type="submit" [disabled]="saving()">
+          @if (saving()) {
+            <span class="btn-spinner" aria-hidden="true"></span>
+            A registar…
+          } @else {
+            Registar e atribuir senha
+          }
+        </button>
+      </div>
+    </footer>
   </form>
 </section>

@@ -19,6 +19,18 @@
         </svg>
         Actualizar
       </button>
+      <a
+        class="btn btn-secondary"
+        routerLink="/triage/display"
+        target="_blank"
+        title="Abre numa nova janela, para o televisor da sala de espera"
+      >
+        <svg viewBox="0 0 20 20" aria-hidden="true">
+          <rect x="2.5" y="3.5" width="15" height="10" rx="1.5" />
+          <path d="M7 16.5h6M10 13.5v3" />
+        </svg>
+        Ecrã de chamadas
+      </a>
       @if (canTriage()) {
         <a class="btn btn-primary" routerLink="new">
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" /></svg>
@@ -222,9 +234,20 @@
             <span class="attending__text">
               <strong>{{ t.displayName }}</strong>
               <small
-                >Chamado às {{ t.calledAt | date: 'HH:mm' }} por {{ t.calledByName ?? '—' }}</small
+                >Chamado às {{ t.calledAt | date: 'HH:mm' }} por {{ t.calledByName ?? '—'
+                }}{{ t.callCount > 1 ? ' · chamado ' + t.callCount + '×' : '' }}</small
               >
             </span>
+            @if (canTriage()) {
+              <button
+                class="btn btn-small btn-secondary"
+                type="button"
+                [disabled]="busyId() === t.id"
+                (click)="recall(t)"
+              >
+                Chamar novamente
+              </button>
+            }
             <a class="btn btn-small btn-secondary" [routerLink]="t.id">Abrir</a>
           </li>
         }
