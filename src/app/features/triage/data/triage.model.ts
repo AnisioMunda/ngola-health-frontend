@@ -95,7 +95,7 @@ export interface CreateTriage {
   vitals: Partial<Vitals> | null;
 }
 
-/** Ecrã de chamadas: só senhas e prioridades (o ecrã está à vista do público). */
+/** Ecrã de chamadas: senha, prioridade e nome (nunca queixas nem dados clínicos). */
 export interface CallBoard {
   serverTime: string;
   recent: CalledTicket[];
@@ -106,6 +106,8 @@ export interface CalledTicket {
   id: string;
   queueNumber: number;
   priority: TriagePriority;
+  /** Nome do doente chamado (registado ou provisório), para se reconhecer no ecrã. */
+  patientName: string | null;
   calledAt: string;
   /** Muda quando a senha é chamada de novo. */
   callCount: number;
@@ -114,4 +116,5 @@ export interface CalledTicket {
 export interface WaitingTicket {
   queueNumber: number;
   priority: TriagePriority;
+  patientName: string | null;
 }

@@ -8,7 +8,14 @@ import { TriageService } from '../data/triage.service';
 import { CallDisplay, POLL_MS, spokenText } from './call-display';
 
 function ticket(n: number, at: string, callCount = 1): CalledTicket {
-  return { id: `t${n}`, queueNumber: n, priority: 'ORANGE', calledAt: at, callCount };
+  return {
+    id: `t${n}`,
+    queueNumber: n,
+    priority: 'ORANGE',
+    patientName: `Doente ${n}`,
+    calledAt: at,
+    callCount,
+  };
 }
 
 describe('CallDisplay', () => {
@@ -25,7 +32,7 @@ describe('CallDisplay', () => {
     board = {
       serverTime: '2026-11-22T08:00:00Z',
       recent: [ticket(3, '2026-11-22T07:50:00Z')],
-      waiting: [{ queueNumber: 5, priority: 'RED' }],
+      waiting: [{ queueNumber: 5, priority: 'RED', patientName: 'Em Espera' }],
     };
     announce = vi.fn().mockResolvedValue(undefined);
     TestBed.configureTestingModule({
@@ -62,7 +69,10 @@ describe('CallDisplay', () => {
   it('ao abrir mostra a última senha chamada sem a anunciar e pede um toque para o som', async () => {
     const { el } = await render();
     expect(el.querySelector('.ticket')?.textContent?.trim()).toBe('3');
-    expect(el.querySelector('.waiting')?.textContent).toContain('5');
+    const waiting = el.querySelector('.rows--waiting')?.textContent ?? '';
+    expect(waiting).toContain('5');
+    expect(waiting).toContain('Em Espera');
+    expect(waiting).toContain('Vermelho · Imediato');
     expect(el.querySelector('.tap')).not.toBeNull();
     expect(announce).not.toHaveBeenCalled();
   });
@@ -78,6 +88,8 @@ describe('CallDisplay', () => {
     await nextPoll(fixture);
     expect(announce).toHaveBeenCalledWith(spokenText(ticket(7, '')));
     expect(el.querySelector('.ticket')?.textContent?.trim()).toBe('7');
+    expect(el.querySelector('.calling__name')?.textContent?.trim()).toBe('Doente 7');
+
     expect(el.querySelector('.ticket')?.classList).toContain('flash');
 
     board = {
@@ -87,7 +99,10 @@ describe('CallDisplay', () => {
     await nextPoll(fixture);
     expect(announce).toHaveBeenCalledTimes(2);
     expect(announce.mock.calls[1][0]).toContain('Chamada repetida');
-    expect(el.querySelector('.recent')?.textContent).toContain('3');
+    const recent = el.querySelector('.rows:not(.rows--waiting)')?.textContent ?? '';
+    expect(recent).toContain('3');
+    expect(recent).toContain('Doente 3');
+    expect(recent).toContain('Laranja · Muito urgente');
   });
 
   it('com o som desligado mostra a chamada mas não fala', async () => {

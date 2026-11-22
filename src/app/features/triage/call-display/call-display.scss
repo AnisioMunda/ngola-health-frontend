@@ -198,10 +198,22 @@
   }
 }
 
+/* Nome do doente: o maior texto a seguir à senha, para se reconhecer ao longe. */
+.calling__name {
+  max-width: 100%;
+  margin: 0.4rem 0 0;
+  overflow-wrap: anywhere;
+  font-size: clamp(2rem, 4.6vw, 4.2rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
 .calling__where {
-  margin: 0.3rem 0 0;
-  font-size: clamp(1.6rem, 3.4vw, 3rem);
-  font-weight: 700;
+  margin: 0;
+  color: #cfe3e0;
+  font-size: clamp(1.2rem, 2.4vw, 2.1rem);
+  font-weight: 600;
 }
 
 .calling__meta {
@@ -255,7 +267,7 @@
   font-size: 1.1rem;
 }
 
-.recent {
+.rows {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
@@ -264,13 +276,14 @@
   list-style: none;
 }
 
-.recent__item {
+/* Linha: senha, nome com a classificação por baixo e (nas chamadas) a hora. */
+.row {
   --c: #999;
 
   display: grid;
-  grid-template-columns: 5rem 1fr auto;
+  grid-template-columns: 4.6rem minmax(0, 1fr) auto;
   align-items: center;
-  gap: 0.8rem;
+  gap: 0.9rem;
   padding: 0.6rem 0.9rem;
   background: var(--panel);
   border-left: 6px solid var(--c);
@@ -282,48 +295,74 @@
     }
   }
 
-  strong {
-    font-size: 2.2rem;
-    line-height: 1;
-  }
-
-  span {
-    color: var(--muted);
-    font-size: 1rem;
-  }
-
   time {
     color: var(--muted);
     font-size: 1.1rem;
   }
 }
 
-.waiting {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+.row__num {
+  font-size: 2.2rem;
+  line-height: 1;
 }
 
-.chip {
-  --c: #999;
+.row__who {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.15rem;
 
-  min-width: 3.4rem;
-  padding: 0.35rem 0.7rem;
-  text-align: center;
-  background: color-mix(in srgb, var(--c) 40%, var(--panel));
-  border: 1px solid color-mix(in srgb, var(--c) 80%, transparent);
-  border-radius: 0.6rem;
-  font-size: 1.5rem;
-  font-weight: 700;
-
-  @each $p in 'RED', 'ORANGE', 'YELLOW', 'GREEN', 'BLUE' {
-    &--#{$p} {
-      --c: var(--prio-#{$p});
-    }
+  b {
+    overflow: hidden;
+    font-size: 1.25rem;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
+
+  small {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    color: var(--muted);
+    font-size: 0.92rem;
+  }
+
+  .dot {
+    width: 0.65rem;
+    height: 0.65rem;
+  }
+}
+
+/* Em espera: mais compacto, a senha numa caixa com a cor da prioridade. */
+.row--compact {
+  grid-template-columns: 3.6rem minmax(0, 1fr);
+  padding: 0.45rem 0.75rem;
+  border-left: 0;
+
+  .row__num {
+    display: grid;
+    height: 2.8rem;
+    place-items: center;
+    background: color-mix(in srgb, var(--c) 45%, var(--panel));
+    border: 1px solid color-mix(in srgb, var(--c) 85%, transparent);
+    border-radius: 0.55rem;
+    font-size: 1.5rem;
+  }
+
+  .row__who b {
+    font-size: 1.1rem;
+  }
+
+  .row__who small {
+    font-size: 0.85rem;
+  }
+}
+
+.more {
+  margin: 0.6rem 0 0;
+  color: var(--muted);
+  font-size: 1rem;
 }
 
 /* ---------- Legenda ---------- */

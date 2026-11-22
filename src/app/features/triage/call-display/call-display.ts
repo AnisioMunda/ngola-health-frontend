@@ -18,12 +18,15 @@ export const POLL_MS = 3000;
 /** Quanto tempo a senha nova pisca (ms). */
 const FLASH_MS = 6000;
 const SOUND_KEY = 'ngola.callDisplay.sound';
+/** Quantas chamadas anteriores e quantas senhas em espera cabem na coluna lateral. */
+const HISTORY_SHOWN = 4;
+const WAITING_SHOWN = 7;
 
 /**
  * Ecrã de chamadas para o televisor da sala de espera (ecrã inteiro, sem menu). Mostra a senha
  * chamada em grande, as últimas chamadas e as senhas em espera; quando a enfermagem chama (ou chama
- * de novo) uma senha, toca um aviso e diz a senha em voz alta. Só mostra números e cores, nunca
- * nomes.
+ * de novo) uma senha, toca um aviso e diz a senha em voz alta. Mostra senha, nome e
+ * classificação; nunca queixas nem dados clínicos.
  */
 @Component({
   selector: 'app-call-display',
@@ -53,8 +56,14 @@ export class CallDisplay implements OnInit {
   );
   protected readonly history = computed(() => {
     const current = this.current();
-    return (this.board()?.recent ?? []).filter((t) => t.id !== current?.id).slice(0, 6);
+    return (this.board()?.recent ?? []).filter((t) => t.id !== current?.id).slice(0, HISTORY_SHOWN);
   });
+  protected readonly waitingShown = computed(() =>
+    (this.board()?.waiting ?? []).slice(0, WAITING_SHOWN),
+  );
+  protected readonly waitingHidden = computed(
+    () => (this.board()?.waiting.length ?? 0) - this.waitingShown().length,
+  );
   protected readonly needsTap = computed(() => this.soundOn() && !this.soundUnlocked());
 
   /** Última contagem de chamadas vista por senha (para detectar chamadas e repetições novas). */

@@ -2,9 +2,11 @@ import { chromium } from '@playwright/test';
 const API = 'http://localhost:8081/api', PW = 'E2e-Senha-Teste-2026', SP = process.argv[2];
 const tok = (await (await fetch(`${API}/auth/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ login: 'enfermeira.demo', password: PW }) })).json()).accessToken;
 const h = { 'Content-Type': 'application/json', Authorization: `Bearer ${tok}` };
-const mk = async (priority) => (await (await fetch(`${API}/triage`, { method: 'POST', headers: h, body: JSON.stringify({ tempName: 'X', priority, chiefComplaint: 'Teste' }) })).json()).id;
+const NAMES = ['João Manuel Domingos', 'Teresa Kiala', 'Desconhecido (homem, ~40 anos)', 'Ana Paula dos Santos Ferreira da Silva', 'Pedro Lukamba', 'Maria da Conceição Neto', 'Isabel Mbala', 'Carlos Tchissola', 'Rosa Ngola'];
+let k = 0;
+const mk = async (priority) => (await (await fetch(`${API}/triage`, { method: 'POST', headers: h, body: JSON.stringify({ tempName: NAMES[k++ % NAMES.length], priority, chiefComplaint: 'Teste' }) })).json()).id;
 const ids = [];
-for (const p of ['GREEN', 'YELLOW', 'ORANGE', 'BLUE', 'GREEN', 'RED', 'YELLOW']) ids.push(await mk(p));
+for (const p of ['GREEN', 'YELLOW', 'ORANGE', 'BLUE', 'GREEN', 'RED', 'YELLOW', 'ORANGE', 'GREEN', 'BLUE', 'YELLOW', 'GREEN']) ids.push(await mk(p));
 for (const id of ids.slice(0, 3)) await fetch(`${API}/triage/${id}/call`, { method: 'PATCH', headers: h });
 const b = await chromium.launch({ channel: 'chromium' });
 async function login(p) {

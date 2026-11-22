@@ -36,6 +36,7 @@ test('o ecrã de chamadas mostra e anuncia a senha chamada, e de novo quando é 
   await api.patch(`/triage/${created.id}/call`);
   const ticket = page.getByLabel(`Senha ${created.queueNumber}`, { exact: true });
   await expect(ticket).toBeVisible();
+  await expect(page.getByText(created.displayName)).toBeVisible();
   await expect
     .poll(() => page.evaluate(() => window.spoken))
     .toContain(`Senha número ${created.queueNumber}. Por favor, dirija-se ao atendimento.`);
@@ -45,6 +46,6 @@ test('o ecrã de chamadas mostra e anuncia a senha chamada, e de novo quando é 
     .poll(() => page.evaluate(() => window.spoken.join(' | ')))
     .toContain(`Chamada repetida. Senha número ${created.queueNumber}`);
 
-  // Ecrã público: nunca mostra o nome do doente.
-  await expect(page.getByText(created.displayName)).toHaveCount(0);
+  // O nome aparece em destaque, por baixo da senha chamada.
+  await expect(page.locator('.calling__name')).toHaveText(created.displayName);
 });

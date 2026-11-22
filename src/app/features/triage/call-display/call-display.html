@@ -58,6 +58,9 @@
         >
           {{ c.queueNumber }}
         </div>
+        @if (c.patientName) {
+          <p class="calling__name">{{ c.patientName }}</p>
+        }
         <p class="calling__where">Dirija-se ao atendimento</p>
         <p class="calling__meta">
           <span class="dot dot--{{ c.priority }}" aria-hidden="true"></span>
@@ -77,11 +80,17 @@
         @if (history().length === 0) {
           <p class="empty">—</p>
         } @else {
-          <ol class="recent">
+          <ol class="rows">
             @for (t of history(); track t.id) {
-              <li class="recent__item recent__item--{{ t.priority }}">
-                <strong>{{ t.queueNumber }}</strong>
-                <span>{{ label(t.priority) }}</span>
+              <li class="row row--{{ t.priority }}">
+                <strong class="row__num">{{ t.queueNumber }}</strong>
+                <span class="row__who">
+                  <b>{{ t.patientName ?? '—' }}</b>
+                  <small
+                    ><i class="dot dot--{{ t.priority }}"></i>
+                    {{ priorityLabels[t.priority] }}</small
+                  >
+                </span>
                 <time>{{ t.calledAt | date: 'HH:mm' }}</time>
               </li>
             }
@@ -96,13 +105,23 @@
         @if ((board()?.waiting?.length ?? 0) === 0) {
           <p class="empty">Ninguém em espera.</p>
         } @else {
-          <ul class="waiting">
-            @for (w of board()!.waiting; track w.queueNumber) {
-              <li class="chip chip--{{ w.priority }}" [title]="priorityLabels[w.priority]">
-                {{ w.queueNumber }}
+          <ul class="rows rows--waiting">
+            @for (w of waitingShown(); track w.queueNumber) {
+              <li class="row row--compact row--{{ w.priority }}">
+                <strong class="row__num">{{ w.queueNumber }}</strong>
+                <span class="row__who">
+                  <b>{{ w.patientName ?? '—' }}</b>
+                  <small
+                    ><i class="dot dot--{{ w.priority }}"></i>
+                    {{ priorityLabels[w.priority] }}</small
+                  >
+                </span>
               </li>
             }
           </ul>
+          @if (waitingHidden() > 0) {
+            <p class="more">e mais {{ waitingHidden() }} em espera</p>
+          }
         }
       </section>
     </aside>
