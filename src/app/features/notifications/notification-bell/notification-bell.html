@@ -1,16 +1,14 @@
 <button
   class="bell"
   type="button"
+  [class.bell--open]="open()"
   [attr.aria-expanded]="open()"
   aria-controls="notification-panel"
   [attr.aria-label]="unread() > 0 ? 'Notificações, ' + unread() + ' por ler' : 'Notificações'"
   (click)="toggle()"
 >
-  <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20">
-    <path
-      fill="currentColor"
-      d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22Zm7-6V11a7 7 0 0 0-5.5-6.84V3.5a1.5 1.5 0 0 0-3 0v.66A7 7 0 0 0 5 11v5l-2 2v1h18v-1l-2-2Z"
-    />
+  <svg aria-hidden="true" viewBox="0 0 24 24">
+    <path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15L6 16ZM10 20.5a2.2 2.2 0 0 0 4 0" />
   </svg>
   @if (unread() > 0) {
     <span class="count" aria-hidden="true">{{ unread() > 99 ? '99+' : unread() }}</span>
@@ -18,42 +16,74 @@
 </button>
 
 @if (open()) {
-  <div class="panel" id="notification-panel" role="region" aria-label="Notificações por ler">
-    <div class="panel-header">
-      <strong>Por ler</strong>
+  <div
+    class="panel"
+    id="notification-panel"
+    role="region"
+    aria-label="Notificações por ler"
+    [style.--panel-top.px]="panelTop()"
+  >
+    <header class="panel-header">
+      <div class="panel-header__title">
+        <strong>Notificações</strong>
+        @if (unread() > 0) {
+          <span class="pill">{{ unread() }} por ler</span>
+        }
+      </div>
       @if (items()?.length) {
         <button class="link-button" type="button" (click)="markAllRead()">
           Marcar todas como lidas
         </button>
       }
-    </div>
+    </header>
+
     @if (error(); as message) {
       <p class="alert alert-error" role="alert">{{ message }}</p>
     }
+
     @if (items(); as list) {
       @if (list.length === 0) {
-        <p class="empty">Não tem notificações por ler.</p>
+        <div class="empty">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" />
+            <path d="m8 12.5 2.5 2.5 5.5-6" />
+          </svg>
+          <p>Não tem notificações por ler.</p>
+          <small>Está tudo em dia.</small>
+        </div>
       } @else {
         <ul>
           @for (n of list; track n.id) {
             <li>
-              <button type="button" class="item" (click)="select(n)">
-                <span class="title">
-                  @if (badge(n.priority); as cls) {
-                    <span class="dot {{ cls }}" aria-hidden="true"></span>
-                  }
-                  {{ n.title }}
+              <button
+                type="button"
+                class="item"
+                [class.item--critical]="n.priority === 'CRITICAL'"
+                (click)="select(n)"
+              >
+                <app-notification-icon [type]="n.type" />
+                <span class="item__body">
+                  <span class="title">{{ n.title }}</span>
+                  <span class="message">{{ n.message }}</span>
+                  <small class="time">
+                    {{ timeAgo(n.createdAt) }}
+                    @if (badge(n.priority); as cls) {
+                      · <span class="level badge {{ cls }}">{{ priorities[n.priority] }}</span>
+                    }
+                  </small>
                 </span>
-                <span class="message">{{ n.message }}</span>
-                <small class="muted">{{ n.createdAt | date: 'dd/MM HH:mm' }}</small>
               </button>
             </li>
           }
         </ul>
       }
     } @else if (!error()) {
-      <p class="empty" role="status">A carregar…</p>
+      <p class="loading" role="status">A carregar…</p>
     }
-    <a class="see-all" routerLink="/notifications" (click)="close()">Ver todas</a>
+
+    <a class="see-all" routerLink="/notifications" (click)="close()">
+      Ver todas as notificações
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 5 5 5-5 5" /></svg>
+    </a>
   </div>
 }

@@ -70,11 +70,12 @@ describe('NotificationList', () => {
     expect(service.list).toHaveBeenCalledTimes(1);
   });
 
-  it('o filtro "Só por ler" pede só as por ler', () => {
+  it('o separador "Por ler" pede só as por ler', () => {
     const { el, fixture, service } = render();
-    const box = el.querySelector<HTMLInputElement>('input[name=unreadOnly]')!;
-    box.click();
+    [...el.querySelectorAll<HTMLButtonElement>('.tab')]
+      .find((b) => b.textContent?.includes('Por ler'))!
+      .click();
     fixture.detectChanges();
-    expect(service.list).toHaveBeenLastCalledWith({ unreadOnly: true, page: 0 });
+    expect(service.list).toHaveBeenLastCalledWith({ unreadOnly: true, page: 0, size: 20 });
   });
 });

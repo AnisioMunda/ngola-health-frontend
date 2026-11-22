@@ -1,0 +1,139 @@
+<section class="page notifications">
+  <header class="page-header">
+    <div>
+      <h1>Notificações</h1>
+      <p class="muted">Avisos de resultados de exames, stock e outros eventos do hospital.</p>
+    </div>
+    <div class="header-actions">
+      <button
+        class="btn btn-secondary"
+        type="button"
+        [disabled]="notifications.unread() === 0 || busy()"
+        (click)="markAllRead()"
+      >
+        <svg viewBox="0 0 20 20" aria-hidden="true">
+          <path d="m2.5 10.5 3.5 3.5 7-8M9.5 13l1 1 7-8" />
+        </svg>
+        Marcar todas como lidas
+      </button>
+    </div>
+  </header>
+
+  @if (error(); as message) {
+    <div class="alert alert-error" role="alert">{{ message }}</div>
+  }
+
+  <div class="card table-card">
+    <!-- Separadores: todas / por ler -->
+    <div class="table-card__header toolbar">
+      <div class="tabs" role="group" aria-label="Filtrar notificações">
+        <button
+          class="tab"
+          type="button"
+          [class.active]="!unreadOnly"
+          [attr.aria-pressed]="!unreadOnly"
+          (click)="setFilter(false)"
+        >
+          Todas
+        </button>
+        <button
+          class="tab"
+          type="button"
+          [class.active]="unreadOnly"
+          [attr.aria-pressed]="unreadOnly"
+          (click)="setFilter(true)"
+        >
+          Por ler
+          @if (notifications.unread() > 0) {
+            <span class="tab__count">{{ notifications.unread() }}</span>
+          }
+        </button>
+      </div>
+    </div>
+
+    @if (result(); as page) {
+      @if (page.content.length === 0) {
+        <div class="empty-state">
+          <svg viewBox="0 0 48 48" aria-hidden="true">
+            <path
+              d="M24 42a4 4 0 0 0 3.9-3.2h-7.8A4 4 0 0 0 24 42Zm12-10v-8a12 12 0 0 0-9-11.6V11a3 3 0 0 0-6 0v1.4A12 12 0 0 0 12 24v8l-3 3v1.5h30V35l-3-3Z"
+            />
+          </svg>
+          <p>{{ unreadOnly ? 'Não tem notificações por ler.' : 'Não tem notificações.' }}</p>
+          <small>Os avisos de exames, stock e sistema aparecem aqui.</small>
+        </div>
+      } @else {
+        @for (g of groups(); track g.label) {
+          <section class="day" [attr.aria-label]="g.label">
+            <h2 class="day__label">{{ g.label }}</h2>
+            <ul class="notification-list">
+              @for (n of g.items; track n.id) {
+                <li
+                  class="item"
+                  [class.unread]="!n.readAt"
+                  [class.item--critical]="n.priority === 'CRITICAL'"
+                >
+                  <app-notification-icon [type]="n.type" />
+                  <div class="item__body">
+                    <p class="title">
+                      @if (!n.readAt) {
+                        <span class="unread-dot" aria-hidden="true"></span>
+                        <span class="visually-hidden">Por ler: </span>
+                      }
+                      {{ n.title }}
+                      @if (badge(n.priority); as cls) {
+                        <span class="badge {{ cls }}">{{ priorities[n.priority] }}</span>
+                      }
+                    </p>
+                    <p class="message">{{ n.message }}</p>
+                    <p class="meta">
+                      <span>{{ types[n.type].label ?? 'Sistema' }}</span>
+                      <time
+                        [attr.datetime]="n.createdAt"
+                        [title]="n.createdAt | date: 'dd/MM/yyyy HH:mm'"
+                        >{{ timeAgo(n.createdAt) }}</time
+                      >
+                      @if (n.readAt) {
+                        <span>Lida {{ n.readAt | date: 'dd/MM HH:mm' }}</span>
+                      }
+                    </p>
+                  </div>
+                  <div class="item__actions">
+                    @if (link(n)) {
+                      <button class="btn btn-small btn-primary" type="button" (click)="open(n)">
+                        Abrir
+                        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 5 5 5-5 5" /></svg>
+                      </button>
+                    }
+                    @if (!n.readAt) {
+                      <button
+                        class="btn btn-small btn-secondary"
+                        type="button"
+                        [disabled]="busy()"
+                        (click)="markRead(n)"
+                      >
+                        <svg viewBox="0 0 20 20" aria-hidden="true">
+                          <path d="m4 10.5 4 4 8-9" />
+                        </svg>
+                        Marcar como lida
+                      </button>
+                    }
+                  </div>
+                </li>
+              }
+            </ul>
+          </section>
+        }
+        <app-table-pager
+          [page]="page"
+          itemLabel="notificação(ões)"
+          [loading]="loading()"
+          (pageChange)="load($event)"
+          (pageSizeChange)="setPageSize($event)"
+        />
+      }
+    } @else if (!error()) {
+      <p class="empty-state" role="status">A carregar…</p>
+    }
+  </div>
+</section>

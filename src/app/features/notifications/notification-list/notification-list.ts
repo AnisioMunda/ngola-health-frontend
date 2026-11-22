@@ -1,159 +1,35 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { Router } from '@angular/router';
 
 import { toApiError } from '../../../core/http/api-error';
 import { Page } from '../../../core/http/page';
+import { TablePager } from '../../../shared/ui/table-pager/table-pager';
 import {
   AppNotification,
   PRIORITY_LABELS,
+  TYPE_META,
+  dayLabel,
   priorityBadge,
   safeLink,
+  timeAgo,
 } from '../data/notification.model';
 import { NotificationService } from '../data/notification.service';
+import { NotificationIcon } from '../notification-icon';
 
-/** Todas as notificações do utilizador, com filtro "por ler" e paginação. */
+/** Todas as notificações do utilizador, por dia, com separadores Todas / Por ler e paginação. */
 @Component({
   selector: 'app-notification-list',
-  imports: [FormsModule, DatePipe],
-  template: `
-    <section class="page">
-      <header class="page-header">
-        <div>
-          <h1>Notificações</h1>
-          <p class="muted">Avisos de resultados de exames, stock e outros eventos.</p>
-        </div>
-        <div class="header-actions">
-          <button
-            class="btn btn-secondary"
-            type="button"
-            [disabled]="notifications.unread() === 0 || busy()"
-            (click)="markAllRead()"
-          >
-            Marcar todas como lidas
-          </button>
-        </div>
-      </header>
-      <div class="filters card">
-        <label class="check-inline">
-          <input
-            type="checkbox"
-            name="unreadOnly"
-            [(ngModel)]="unreadOnly"
-            (ngModelChange)="load(0)"
-          />
-          Só por ler
-        </label>
-      </div>
-      @if (error(); as message) {
-        <div class="alert alert-error" role="alert">{{ message }}</div>
-      }
-      <div class="card table-card">
-        @if (result(); as page) {
-          @if (page.content.length === 0) {
-            <p class="empty">
-              {{ unreadOnly ? 'Não tem notificações por ler.' : 'Não tem notificações.' }}
-            </p>
-          } @else {
-            <ul class="notification-list">
-              @for (n of page.content; track n.id) {
-                <li [class.unread]="!n.readAt">
-                  <div class="body">
-                    <p class="title">
-                      @if (!n.readAt) {
-                        <span class="visually-hidden">Por ler: </span>
-                      }
-                      {{ n.title }}
-                      @if (badge(n.priority); as cls) {
-                        <span class="badge {{ cls }}">{{ priorities[n.priority] }}</span>
-                      }
-                    </p>
-                    <p class="message">{{ n.message }}</p>
-                    <small class="muted">{{ n.createdAt | date: 'dd/MM/yyyy HH:mm' }}</small>
-                  </div>
-                  <div class="actions">
-                    @if (link(n)) {
-                      <button class="btn btn-small btn-secondary" type="button" (click)="open(n)">
-                        Abrir
-                      </button>
-                    }
-                    @if (!n.readAt) {
-                      <button
-                        class="btn btn-small btn-secondary"
-                        type="button"
-                        [disabled]="busy()"
-                        (click)="markRead(n)"
-                      >
-                        Marcar como lida
-                      </button>
-                    }
-                  </div>
-                </li>
-              }
-            </ul>
-            @if (page.totalPages > 1) {
-              <nav class="pagination" aria-label="Paginação">
-                <button
-                  class="btn btn-small btn-secondary"
-                  type="button"
-                  [disabled]="page.page === 0"
-                  (click)="load(page.page - 1)"
-                >
-                  Anterior
-                </button>
-                <span>Página {{ page.page + 1 }} de {{ page.totalPages }}</span>
-                <button
-                  class="btn btn-small btn-secondary"
-                  type="button"
-                  [disabled]="page.page + 1 >= page.totalPages"
-                  (click)="load(page.page + 1)"
-                >
-                  Seguinte
-                </button>
-              </nav>
-            }
-            <p class="muted total">{{ page.totalElements }} notificação(ões).</p>
-          }
-        } @else if (!error()) {
-          <p class="empty" role="status">A carregar…</p>
-        }
-      </div>
-    </section>
-  `,
-  styles: `
-    .notification-list {
-      margin: 0;
-      padding: 0;
-      list-style: none;
-    }
-    li {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--space-3);
-      justify-content: space-between;
-      padding: var(--space-3) var(--space-4);
-      border-bottom: 1px solid var(--color-border);
-    }
-    li.unread {
-      background: var(--color-primary-soft);
-    }
-    li.unread .title {
-      font-weight: 700;
-    }
-    .body {
-      flex: 1 1 20rem;
-    }
-    .title,
-    .message {
-      margin: 0 0 var(--space-1);
-    }
-    .actions {
-      display: flex;
-      align-items: flex-start;
-      gap: var(--space-2);
-    }
-  `,
+  imports: [DatePipe, NotificationIcon, TablePager],
+  templateUrl: './notification-list.html',
+  styleUrl: './notification-list.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NotificationList implements OnInit {
@@ -165,20 +41,52 @@ export class NotificationList implements OnInit {
   protected readonly result = signal<Page<AppNotification> | null>(null);
   protected readonly error = signal<string | null>(null);
   protected readonly busy = signal(false);
+  protected readonly loading = signal(false);
+  protected readonly types = TYPE_META;
+  protected readonly timeAgo = timeAgo;
   protected unreadOnly = false;
+  private pageSize = 20;
+
+  /** Notificações da página agrupadas por dia ("Hoje", "Ontem", data). */
+  protected readonly groups = computed(() => {
+    const groups: { label: string; items: AppNotification[] }[] = [];
+    for (const n of this.result()?.content ?? []) {
+      const label = dayLabel(n.createdAt);
+      const last = groups.at(-1);
+      if (last?.label === label) last.items.push(n);
+      else groups.push({ label, items: [n] });
+    }
+    return groups;
+  });
 
   ngOnInit(): void {
     this.load(0);
   }
 
+  protected setFilter(unreadOnly: boolean): void {
+    if (this.unreadOnly === unreadOnly) return;
+    this.unreadOnly = unreadOnly;
+    this.load(0);
+  }
+
+  protected setPageSize(size: number): void {
+    this.pageSize = size;
+    this.load(0);
+  }
+
   protected load(page: number): void {
     this.error.set(null);
-    this.notifications.list({ unreadOnly: this.unreadOnly, page }).subscribe({
+    this.loading.set(true);
+    this.notifications.list({ unreadOnly: this.unreadOnly, page, size: this.pageSize }).subscribe({
       next: (p) => {
+        this.loading.set(false);
         this.result.set(p);
         this.notifications.refreshCount().subscribe({ error: () => undefined });
       },
-      error: (err: unknown) => this.error.set(toApiError(err).message),
+      error: (err: unknown) => {
+        this.loading.set(false);
+        this.error.set(toApiError(err).message);
+      },
     });
   }
 

@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -13,7 +12,14 @@ import { Router, RouterLink } from '@angular/router';
 import { EMPTY, catchError, filter, switchMap, timer } from 'rxjs';
 
 import { toApiError } from '../../../core/http/api-error';
-import { AppNotification, priorityBadge, safeLink } from '../data/notification.model';
+import {
+  AppNotification,
+  PRIORITY_LABELS,
+  priorityBadge,
+  safeLink,
+  timeAgo,
+} from '../data/notification.model';
+import { NotificationIcon } from '../notification-icon';
 import { NotificationService } from '../data/notification.service';
 
 /** Intervalo de actualização do contador (só com o separador visível). */
@@ -22,7 +28,7 @@ export const POLL_INTERVAL_MS = 60_000;
 /** Sino do cabeçalho: contador de por ler e as últimas notificações por ler. */
 @Component({
   selector: 'app-notification-bell',
-  imports: [RouterLink, DatePipe],
+  imports: [RouterLink, NotificationIcon],
   templateUrl: './notification-bell.html',
   styleUrl: './notification-bell.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -40,9 +46,12 @@ export class NotificationBell implements OnInit {
 
   protected readonly unread = this.notifications.unread;
   protected readonly open = signal(false);
+  protected readonly panelTop = signal(0);
   protected readonly items = signal<AppNotification[] | null>(null);
   protected readonly error = signal<string | null>(null);
   protected readonly badge = priorityBadge;
+  protected readonly timeAgo = timeAgo;
+  protected readonly priorities = PRIORITY_LABELS;
 
   ngOnInit(): void {
     timer(0, POLL_INTERVAL_MS)
@@ -59,6 +68,9 @@ export class NotificationBell implements OnInit {
       this.close();
       return;
     }
+    // Em ecrãs estreitos o painel ocupa a largura toda, logo abaixo do sino.
+    const bell = (this.host.nativeElement as HTMLElement).getBoundingClientRect();
+    this.panelTop.set(Math.round(bell.bottom + 8));
     this.open.set(true);
     this.loadLatest();
   }
