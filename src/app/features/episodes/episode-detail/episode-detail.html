@@ -1,315 +1,453 @@
-<section class="page narrow">
-  <a class="btn-link back" routerLink="/episodes">← Episódios</a>
+<section class="page episode-detail">
+  <a class="btn btn-small btn-secondary back-btn" routerLink="/episodes">
+    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12 5-5 5 5 5" /></svg>
+    Episódios
+  </a>
 
   @if (loading()) {
     <p class="card muted" role="status">A abrir episódio…</p>
   } @else if (episode(); as e) {
-    <header class="page-header">
-      <div>
-        <h1>{{ typeLabels[e.type] }} · {{ e.scheduledAt | date: 'dd/MM/yyyy HH:mm' }}</h1>
-        <p class="muted">
-          <a [routerLink]="['/patients', e.patientId]">{{ e.patientName }}</a> · processo
-          <code>{{ e.patientRecordNumber }}</code>
-        </p>
-        <span class="badge" [class]="'status-' + e.status">{{ statusLabels[e.status] }}</span>
-      </div>
-      <div class="header-actions">
-        @if (canAudit()) {
-          <a
-            class="btn btn-link"
-            routerLink="/audit"
-            [queryParams]="{ entityType: 'EPISODE', entityId: e.id }"
-            >Ver histórico</a
-          >
-        }
-        @if (isInpatient()) {
-          <a class="btn btn-secondary" [routerLink]="['/inpatient/episode', e.id]"
-            >Ver internamento</a
-          >
-        }
-        @if (canAdmit()) {
-          <a
-            class="btn btn-secondary"
-            routerLink="/inpatient/admit"
-            [queryParams]="{ patientId: e.patientId, originEpisodeId: e.id }"
-            >Internar</a
-          >
-        }
-        @if (canCancel()) {
-          <button class="btn btn-danger" type="button" [disabled]="busy()" (click)="cancel()">
-            Cancelar episódio
-          </button>
-        }
-        @if (canStart()) {
-          <button class="btn btn-primary" type="button" [disabled]="busy()" (click)="start()">
-            Iniciar
-          </button>
-        }
-        @if (canComplete()) {
-          <button class="btn btn-primary" type="button" [disabled]="busy()" (click)="complete()">
-            Concluir
-          </button>
-        }
-      </div>
-    </header>
-
     @if (error(); as message) {
       <div class="alert alert-error" role="alert">{{ message }}</div>
     }
 
-    <div class="card">
-      <h2>Dados do episódio</h2>
-      <dl class="data">
-        <dt>Motivo</dt>
-        <dd>{{ e.reason }}</dd>
-        <dt>Médico responsável</dt>
-        <dd>
-          @if (canAssignDoctor() && doctors().length > 0) {
-            <select
-              [value]="e.doctorId ?? ''"
-              (change)="assignDoctor($any($event.target).value)"
-              [disabled]="busy()"
-              aria-label="Médico responsável"
-            >
-              <option value="">Por atribuir</option>
-              @for (d of doctors(); track d.id) {
-                <option [value]="d.id">{{ d.fullName }}</option>
-              }
-            </select>
-          } @else {
-            {{ e.doctorName ?? 'Por atribuir' }}
-          }
-        </dd>
-        @if (e.startedAt) {
-          <dt>Iniciado</dt>
-          <dd>{{ e.startedAt | date: 'dd/MM/yyyy HH:mm' }} por {{ e.startedByName ?? '—' }}</dd>
-        }
-        @if (e.completedAt) {
-          <dt>Concluído</dt>
-          <dd>{{ e.completedAt | date: 'dd/MM/yyyy HH:mm' }} por {{ e.completedByName ?? '—' }}</dd>
-        }
-        @if (e.cancelledAt) {
-          <dt>Cancelado</dt>
-          <dd>
-            {{ e.cancelledAt | date: 'dd/MM/yyyy HH:mm' }} por {{ e.cancelledByName ?? '—' }}
-            <span class="subtext">Motivo: {{ e.cancellationReason }}</span>
-          </dd>
-        }
-      </dl>
-    </div>
+    <!-- Cabeçalho: tipo, estado, doente e acções -->
+    <article class="card hero hero--{{ typeMeta[e.type].tone }}">
+      <div class="hero__top">
+        <span class="hero__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path [attr.d]="typeMeta[e.type].icon" /></svg>
+        </span>
+        <div class="hero__identity">
+          <div class="hero__title">
+            <h1>{{ typeLabels[e.type] }}</h1>
+            <span class="badge" [class]="'status-' + e.status">{{ statusLabels[e.status] }}</span>
+          </div>
+          <a class="patient" [routerLink]="['/patients', e.patientId]">
+            <span class="avatar" aria-hidden="true">{{ initials(e.patientName) }}</span>
+            <span>
+              <strong>{{ e.patientName }}</strong>
+              <small>Processo {{ e.patientRecordNumber }}</small>
+            </span>
+          </a>
+        </div>
 
-    <div class="card">
-      <div class="section-head">
-        <h2>Sinais vitais</h2>
-        @if (canEditVitals() && editing() !== 'vitals') {
-          <button class="btn btn-small btn-secondary" type="button" (click)="editVitals()">
-            {{ e.vitals ? 'Actualizar' : 'Registar' }}
-          </button>
-        }
-      </div>
-      @if (editing() === 'vitals') {
-        <form [formGroup]="vitalsForm" (ngSubmit)="saveVitals()" class="vitals-form">
-          <label class="field"
-            ><span>TA sistólica (mmHg)</span><input type="number" formControlName="systolicBp"
-          /></label>
-          <label class="field"
-            ><span>TA diastólica (mmHg)</span><input type="number" formControlName="diastolicBp"
-          /></label>
-          <label class="field"
-            ><span>FC (bpm)</span><input type="number" formControlName="heartRate"
-          /></label>
-          <label class="field"
-            ><span>FR (cpm)</span><input type="number" formControlName="respiratoryRate"
-          /></label>
-          <label class="field"
-            ><span>Temperatura (°C)</span
-            ><input type="number" step="0.1" formControlName="temperature"
-          /></label>
-          <label class="field"
-            ><span>SpO₂ (%)</span><input type="number" formControlName="oxygenSaturation"
-          /></label>
-          <label class="field"
-            ><span>Peso (kg)</span><input type="number" step="0.01" formControlName="weightKg"
-          /></label>
-          <label class="field"
-            ><span>Altura (cm)</span><input type="number" step="0.1" formControlName="heightCm"
-          /></label>
-          @if (vitalsForm.invalid && vitalsForm.touched) {
-            <p class="field-error span-all">Há valores fora dos limites plausíveis.</p>
+        <div class="header-actions">
+          @if (canAudit()) {
+            <a
+              class="btn btn-secondary"
+              routerLink="/audit"
+              [queryParams]="{ entityType: 'EPISODE', entityId: e.id }"
+            >
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <circle cx="10" cy="10" r="7" />
+                <path d="M10 6v4l2.5 1.5" />
+              </svg>
+              Ver histórico
+            </a>
           }
-          <div class="form-actions span-all">
-            <button class="btn btn-secondary" type="button" (click)="editing.set(null)">
-              Cancelar
+          @if (isInpatient()) {
+            <a class="btn btn-secondary" [routerLink]="['/inpatient/episode', e.id]"
+              >Ver internamento</a
+            >
+          }
+          @if (canAdmit()) {
+            <a
+              class="btn btn-secondary"
+              routerLink="/inpatient/admit"
+              [queryParams]="{ patientId: e.patientId, originEpisodeId: e.id }"
+              >Internar</a
+            >
+          }
+          @if (canCancel()) {
+            <button class="btn btn-danger" type="button" [disabled]="busy()" (click)="cancel()">
+              Cancelar episódio
             </button>
-            <button class="btn btn-primary" type="submit" [disabled]="busy()">Guardar</button>
+          }
+          @if (canStart()) {
+            <button class="btn btn-primary" type="button" [disabled]="busy()" (click)="start()">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 5v10l8-5-8-5Z" /></svg>
+              Iniciar
+            </button>
+          }
+          @if (canComplete()) {
+            <button class="btn btn-primary" type="button" [disabled]="busy()" (click)="complete()">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4.5 10.5 3.5 3.5 7.5-8" /></svg>
+              Concluir
+            </button>
+          }
+        </div>
+      </div>
+
+      <dl class="facts">
+        <div class="fact">
+          <dt>Data e hora</dt>
+          <dd>{{ e.scheduledAt | date: 'dd/MM/yyyy HH:mm' }}</dd>
+        </div>
+        <div class="fact">
+          <dt>Médico</dt>
+          <dd>{{ e.doctorName ?? 'Por atribuir' }}</dd>
+        </div>
+        <div class="fact">
+          <dt>Iniciado</dt>
+          <dd>{{ e.startedAt ? (e.startedAt | date: 'dd/MM HH:mm') : '—' }}</dd>
+        </div>
+        <div class="fact">
+          <dt>{{ e.status === 'CANCELLED' ? 'Cancelado' : 'Concluído' }}</dt>
+          <dd>
+            {{
+              e.status === 'CANCELLED'
+                ? (e.cancelledAt | date: 'dd/MM HH:mm')
+                : e.completedAt
+                  ? (e.completedAt | date: 'dd/MM HH:mm')
+                  : '—'
+            }}
+          </dd>
+        </div>
+      </dl>
+    </article>
+
+    @if (e.status === 'CANCELLED') {
+      <div class="callout callout--danger" role="note">
+        <strong>Episódio cancelado</strong>
+        <span
+          >{{ e.cancellationReason }} — {{ e.cancelledByName ?? '—' }},
+          {{ e.cancelledAt | date: 'dd/MM/yyyy HH:mm' }}</span
+        >
+      </div>
+    }
+
+    <div class="layout">
+      <div class="layout__main">
+        <!-- Motivo -->
+        <section class="card panel">
+          <div class="reason">
+            <small>Motivo / queixa principal</small>
+            <p>{{ e.reason }}</p>
           </div>
-        </form>
-      } @else if (e.vitals; as v) {
-        <dl class="vitals">
-          <div>
-            <dt>TA</dt>
-            <dd>{{ v.systolicBp ?? '—' }}/{{ v.diastolicBp ?? '—' }} mmHg</dd>
-          </div>
-          <div>
-            <dt>FC</dt>
-            <dd>{{ v.heartRate ?? '—' }} bpm</dd>
-          </div>
-          <div>
-            <dt>FR</dt>
-            <dd>{{ v.respiratoryRate ?? '—' }} cpm</dd>
-          </div>
-          <div>
-            <dt>Temp.</dt>
-            <dd>{{ v.temperature ?? '—' }} °C</dd>
-          </div>
-          <div>
-            <dt>SpO₂</dt>
-            <dd>{{ v.oxygenSaturation ?? '—' }} %</dd>
-          </div>
-          <div>
-            <dt>Peso</dt>
-            <dd>{{ v.weightKg ?? '—' }} kg</dd>
-          </div>
-          <div>
-            <dt>Altura</dt>
-            <dd>{{ v.heightCm ?? '—' }} cm</dd>
-          </div>
-          @if (bmi(); as imc) {
+        </section>
+
+        <!-- Sinais vitais -->
+        <section class="card panel">
+          <header class="panel__header section-head">
             <div>
-              <dt>IMC</dt>
-              <dd>{{ imc | number: '1.1-1' }}</dd>
+              <h2>Sinais vitais</h2>
+              @if (e.vitals; as v) {
+                <p>
+                  Registados {{ v.recordedAt | date: 'dd/MM/yyyy HH:mm' }} por
+                  {{ v.recordedByName ?? '—' }}
+                </p>
+              }
+            </div>
+            @if (canEditVitals() && editing() !== 'vitals') {
+              <button class="btn btn-small btn-secondary" type="button" (click)="editVitals()">
+                {{ e.vitals ? 'Actualizar' : 'Registar' }}
+              </button>
+            }
+          </header>
+
+          @if (editing() === 'vitals') {
+            <form [formGroup]="vitalsForm" (ngSubmit)="saveVitals()" novalidate>
+              <div class="vitals-form">
+                @for (f of vitalFields; track f.key) {
+                  <label class="field vital-field" [class.vital-field--alert]="outOfRange(f.key)">
+                    <span>{{ f.label }}</span>
+                    <span class="unit-input">
+                      <input
+                        type="number"
+                        [formControlName]="f.key"
+                        [attr.step]="f.step ?? 1"
+                        inputmode="decimal"
+                      />
+                      <em>{{ f.unit }}</em>
+                    </span>
+                    @if (outOfRange(f.key)) {
+                      <small class="flag">Fora do habitual</small>
+                    }
+                  </label>
+                }
+              </div>
+              @if (vitalsForm.invalid && vitalsForm.touched) {
+                <p class="field-error">Há valores fora dos limites plausíveis.</p>
+              }
+              <div class="form-actions">
+                <button class="btn btn-secondary" type="button" (click)="editing.set(null)">
+                  Cancelar
+                </button>
+                <button class="btn btn-primary" type="submit" [disabled]="busy()">Guardar</button>
+              </div>
+            </form>
+          } @else if (e.vitals) {
+            <div class="vitals">
+              @for (v of vitalTiles(); track v.label) {
+                <div class="vital" [class.vital--alert]="v.alert">
+                  <small>{{ v.label }}</small>
+                  <strong
+                    >{{ v.value }} <span>{{ v.unit }}</span></strong
+                  >
+                  @if (v.alert) {
+                    <em>Fora do habitual</em>
+                  }
+                </div>
+              }
+              @if (bmi(); as imc) {
+                <div class="vital">
+                  <small>IMC</small>
+                  <strong>{{ imc | number: '1.1-1' }} <span>kg/m²</span></strong>
+                </div>
+              }
+            </div>
+          } @else {
+            <p class="none">Sem sinais vitais registados.</p>
+          }
+        </section>
+
+        <!-- Informação clínica -->
+        <section class="card panel">
+          <header class="panel__header section-head">
+            <div>
+              <h2>Informação clínica</h2>
+              <p>Anamnese, diagnóstico, exame objectivo e plano.</p>
+            </div>
+            @if (canEditNotes() && editing() !== 'notes') {
+              <button class="btn btn-small btn-secondary" type="button" (click)="editNotes()">
+                Editar
+              </button>
+            }
+          </header>
+          @if (editing() === 'notes') {
+            <form [formGroup]="notesForm" (ngSubmit)="saveNotes()" class="notes-form">
+              <label class="field"
+                ><span>Anamnese</span><textarea formControlName="symptoms" rows="4"></textarea>
+              </label>
+              <label class="field"
+                ><span>Diagnóstico</span><textarea formControlName="diagnosis" rows="2"></textarea>
+              </label>
+              <label class="field"
+                ><span>Exame objectivo, plano e notas</span
+                ><textarea formControlName="clinicalNotes" rows="4"></textarea>
+              </label>
+              <div class="form-actions">
+                <button class="btn btn-secondary" type="button" (click)="editing.set(null)">
+                  Cancelar
+                </button>
+                <button class="btn btn-primary" type="submit" [disabled]="busy()">Guardar</button>
+              </div>
+            </form>
+          } @else {
+            <div class="clinical">
+              <div class="clinical__block clinical__block--diagnosis">
+                <small>Diagnóstico</small>
+                <p class="pre">{{ e.diagnosis ?? 'Ainda sem diagnóstico.' }}</p>
+              </div>
+              <div class="clinical__block">
+                <small>Anamnese</small>
+                <p class="pre">{{ e.symptoms ?? '—' }}</p>
+              </div>
+              <div class="clinical__block">
+                <small>Exame objectivo, plano e notas</small>
+                <p class="pre">{{ e.clinicalNotes ?? '—' }}</p>
+              </div>
             </div>
           }
-        </dl>
-        <p class="muted small">
-          Registados {{ v.recordedAt | date: 'dd/MM/yyyy HH:mm' }} por {{ v.recordedByName ?? '—' }}
-        </p>
-      } @else {
-        <p class="muted">Sem sinais vitais registados.</p>
-      }
-    </div>
+        </section>
 
-    <div class="card">
-      <div class="section-head">
-        <h2>Informação clínica</h2>
-        @if (canEditNotes() && editing() !== 'notes') {
-          <button class="btn btn-small btn-secondary" type="button" (click)="editNotes()">
-            Editar
-          </button>
-        }
-      </div>
-      @if (editing() === 'notes') {
-        <form [formGroup]="notesForm" (ngSubmit)="saveNotes()">
-          <label class="field"
-            ><span>Anamnese</span><textarea formControlName="symptoms" rows="4"></textarea>
-          </label>
-          <label class="field"
-            ><span>Diagnóstico</span><textarea formControlName="diagnosis" rows="2"></textarea>
-          </label>
-          <label class="field"
-            ><span>Exame objectivo, plano e notas</span
-            ><textarea formControlName="clinicalNotes" rows="4"></textarea>
-          </label>
-          <div class="form-actions">
-            <button class="btn btn-secondary" type="button" (click)="editing.set(null)">
-              Cancelar
-            </button>
-            <button class="btn btn-primary" type="submit" [disabled]="busy()">Guardar</button>
-          </div>
-        </form>
-      } @else {
-        <dl class="data">
-          <dt>Anamnese</dt>
-          <dd class="pre">{{ e.symptoms ?? '—' }}</dd>
-          <dt>Diagnóstico</dt>
-          <dd class="pre">{{ e.diagnosis ?? '—' }}</dd>
-          <dt>Notas</dt>
-          <dd class="pre">{{ e.clinicalNotes ?? '—' }}</dd>
-        </dl>
-      }
-    </div>
-
-    @if (canReadLab()) {
-      <div class="card">
-        <div class="section-head">
-          <h2>Exames</h2>
-          @if (canRequestLab()) {
-            <a
-              class="btn btn-small btn-primary"
-              routerLink="/lab/requests/new"
-              [queryParams]="{ episodeId: e.id }"
-              >Pedir exames</a
-            >
-          }
-        </div>
-        @if (labRequests().length === 0) {
-          <p class="muted">Sem exames pedidos neste episódio.</p>
-        } @else {
-          <ul class="rx-list">
-            @for (lr of labRequests(); track lr.id) {
-              <li>
-                <a [routerLink]="['/lab/requests', lr.id]"
-                  ><code>{{ lr.number }}</code></a
+        <!-- Exames -->
+        @if (canReadLab()) {
+          <section class="card panel">
+            <header class="panel__header">
+              <div>
+                <h2>
+                  Exames <span class="count">{{ labRequests().length }}</span>
+                </h2>
+              </div>
+              @if (canRequestLab()) {
+                <a
+                  class="btn btn-small btn-primary"
+                  routerLink="/lab/requests/new"
+                  [queryParams]="{ episodeId: e.id }"
+                  >Pedir exames</a
                 >
-                <span class="badge lab-{{ lr.status }}">{{ labLabels[lr.status] }}</span>
-                @if (lr.hasAbnormal) {
-                  <span class="badge badge-warning">Valores alterados</span>
+              }
+            </header>
+            @if (labRequests().length === 0) {
+              <p class="none">Sem exames pedidos neste episódio.</p>
+            } @else {
+              <ul class="items">
+                @for (lr of labRequests(); track lr.id) {
+                  <li>
+                    <a class="item" [routerLink]="['/lab/requests', lr.id]">
+                      <span class="item__icon item__icon--teal" aria-hidden="true">
+                        <svg viewBox="0 0 24 24">
+                          <path
+                            d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3M7.5 14h9"
+                          />
+                        </svg>
+                      </span>
+                      <span class="item__body">
+                        <span class="item__title">
+                          <code>{{ lr.number }}</code>
+                          <span class="badge lab-{{ lr.status }}">{{ labLabels[lr.status] }}</span>
+                          @if (lr.hasAbnormal) {
+                            <span class="badge badge-warning">Valores alterados</span>
+                          }
+                        </span>
+                        <span class="item__text">
+                          @for (i of lr.items; track i.id) {
+                            {{ i.testName
+                            }}{{
+                              i.resultVisible
+                                ? ': ' +
+                                  (i.numericValue ?? i.textValue) +
+                                  (i.unit && i.numericValue !== null ? ' ' + i.unit : '')
+                                : ''
+                            }}{{ $last ? '' : ' · ' }}
+                          }
+                        </span>
+                      </span>
+                      <svg class="item__chevron" viewBox="0 0 20 20" aria-hidden="true">
+                        <path d="m8 5 5 5-5 5" />
+                      </svg>
+                    </a>
+                  </li>
                 }
-                <span class="subtext">
-                  @for (i of lr.items; track i.id) {
-                    {{ i.testName
-                    }}{{
-                      i.resultVisible
-                        ? ': ' +
-                          (i.numericValue ?? i.textValue) +
-                          (i.unit && i.numericValue !== null ? ' ' + i.unit : '')
-                        : ''
-                    }}{{ $last ? '' : ' · ' }}
-                  }
-                </span>
-              </li>
+              </ul>
             }
-          </ul>
+          </section>
         }
-      </div>
-    }
 
-    @if (canReadRx()) {
-      <div class="card">
-        <div class="section-head">
-          <h2>Prescrições</h2>
-          @if (canPrescribe()) {
-            <a
-              class="btn btn-small btn-primary"
-              routerLink="/prescriptions/new"
-              [queryParams]="{ episodeId: e.id }"
-              >Prescrever</a
-            >
-          }
-        </div>
-        @if (prescriptions().length === 0) {
-          <p class="muted">Sem prescrições neste episódio.</p>
-        } @else {
-          <ul class="rx-list">
-            @for (rx of prescriptions(); track rx.id) {
-              <li>
-                <a [routerLink]="['/prescriptions', rx.id]"
-                  ><code>{{ rx.number }}</code></a
+        <!-- Prescrições -->
+        @if (canReadRx()) {
+          <section class="card panel">
+            <header class="panel__header">
+              <div>
+                <h2>
+                  Prescrições <span class="count">{{ prescriptions().length }}</span>
+                </h2>
+              </div>
+              @if (canPrescribe()) {
+                <a
+                  class="btn btn-small btn-primary"
+                  routerLink="/prescriptions/new"
+                  [queryParams]="{ episodeId: e.id }"
+                  >Prescrever</a
                 >
-                <span class="badge rx-{{ rx.effectiveStatus }}">{{
-                  rxLabels[rx.effectiveStatus]
-                }}</span>
-                <span class="subtext">
-                  @for (i of rx.items; track i.id) {
-                    {{ i.medicationName }} ×{{ i.quantity }}{{ $last ? '' : ', ' }}
-                  }
-                </span>
-              </li>
+              }
+            </header>
+            @if (prescriptions().length === 0) {
+              <p class="none">Sem prescrições neste episódio.</p>
+            } @else {
+              <ul class="items">
+                @for (rx of prescriptions(); track rx.id) {
+                  <li>
+                    <a class="item" [routerLink]="['/prescriptions', rx.id]">
+                      <span class="item__icon item__icon--blue" aria-hidden="true">
+                        <svg viewBox="0 0 24 24">
+                          <rect x="4" y="9" width="16" height="7" rx="3.5" />
+                          <path d="M12 9v7" />
+                        </svg>
+                      </span>
+                      <span class="item__body">
+                        <span class="item__title">
+                          <code>{{ rx.number }}</code>
+                          <span class="badge rx-{{ rx.effectiveStatus }}">{{
+                            rxLabels[rx.effectiveStatus]
+                          }}</span>
+                        </span>
+                        <span class="item__text">
+                          @for (i of rx.items; track i.id) {
+                            {{ i.medicationName }} ×{{ i.quantity }}{{ $last ? '' : ', ' }}
+                          }
+                        </span>
+                      </span>
+                      <svg class="item__chevron" viewBox="0 0 20 20" aria-hidden="true">
+                        <path d="m8 5 5 5-5 5" />
+                      </svg>
+                    </a>
+                  </li>
+                }
+              </ul>
             }
-          </ul>
+          </section>
         }
       </div>
-    }
+
+      <aside class="layout__side">
+        <!-- Médico responsável -->
+        <section class="card panel">
+          <header class="panel__header"><h2>Médico responsável</h2></header>
+          @if (canAssignDoctor() && (pickingDoctor() || !e.doctorId)) {
+            <app-doctor-picker
+              label="Atribuir médico"
+              [doctors]="doctors()"
+              [limit]="4"
+              (picked)="assignDoctor($event.id)"
+            />
+            @if (e.doctorId) {
+              <div class="side-actions">
+                <button
+                  class="btn btn-small btn-secondary"
+                  type="button"
+                  (click)="pickingDoctor.set(false)"
+                >
+                  Cancelar
+                </button>
+                <button
+                  class="btn btn-small btn-secondary"
+                  type="button"
+                  [disabled]="busy()"
+                  (click)="assignDoctor('')"
+                >
+                  Retirar médico
+                </button>
+              </div>
+            }
+          } @else if (e.doctorName) {
+            @if (canAssignDoctor()) {
+              <app-picked-card
+                [title]="e.doctorName"
+                subtitle="Responsável pelo episódio"
+                tone="teal"
+                (change)="pickingDoctor.set(true)"
+              />
+            } @else {
+              <div class="doctor">
+                <span class="avatar" aria-hidden="true">{{ initials(e.doctorName) }}</span>
+                <strong>{{ e.doctorName }}</strong>
+              </div>
+            }
+          } @else {
+            <p class="none">Por atribuir.</p>
+          }
+        </section>
+
+        <!-- Percurso -->
+        <section class="card panel">
+          <header class="panel__header"><h2>Percurso</h2></header>
+          <ol class="timeline">
+            @for (s of steps(); track s.label) {
+              <li [class.done]="s.done" [class.cancelled]="s.label === 'Cancelado'">
+                <span class="timeline__dot" aria-hidden="true"></span>
+                <div>
+                  <strong>{{ s.label }}</strong>
+                  @if (s.at) {
+                    <small
+                      >{{ s.at | date: 'dd/MM/yyyy HH:mm' }}{{ s.by ? ' · ' + s.by : '' }}</small
+                    >
+                  } @else {
+                    <small>Pendente</small>
+                  }
+                </div>
+              </li>
+            }
+          </ol>
+        </section>
+
+        <p class="meta">
+          Criado em {{ e.createdAt | date: 'dd/MM/yyyy HH:mm' }}<br />
+          Última alteração {{ e.updatedAt | date: 'dd/MM/yyyy HH:mm' }}
+        </p>
+      </aside>
+    </div>
   } @else {
     <div class="alert alert-error" role="alert">{{ error() }}</div>
   }

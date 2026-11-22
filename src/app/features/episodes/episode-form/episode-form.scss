@@ -1,0 +1,199 @@
+/* Novo episódio: paciente, tipo em cartões (como no modelo), detalhes e rodapé fixo. */
+.episode-form {
+  max-width: 60rem;
+}
+
+.back-btn {
+  margin-bottom: 1rem;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.span-2 {
+  grid-column: 1 / -1;
+}
+
+/* ---------- Tipo ---------- */
+.types {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.7rem;
+}
+
+.type-card {
+  --tone: #3574bd;
+  --tone-soft: #eaf2fc;
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.9rem;
+  border: 1px solid var(--card-border);
+  border-radius: 0.85rem;
+  cursor: pointer;
+  transition:
+    border-color 150ms ease,
+    background 150ms ease,
+    box-shadow 150ms ease;
+
+  &--rose {
+    --tone: #c2475a;
+    --tone-soft: #fdecef;
+  }
+
+  &--amber {
+    --tone: #bd7b14;
+    --tone-soft: #fff4df;
+  }
+
+  &--teal {
+    --tone: #0e8979;
+    --tone-soft: #e7f5f1;
+  }
+
+  input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  strong {
+    margin-top: 0.35rem;
+    color: var(--card-text);
+    font-size: 0.9rem;
+  }
+
+  small {
+    color: var(--card-muted);
+    font-size: 0.74rem;
+    line-height: 1.4;
+  }
+
+  &:hover {
+    border-color: var(--card-border-hover);
+  }
+
+  &.selected {
+    background: color-mix(in srgb, var(--tone-soft) 55%, #fff);
+    border-color: var(--tone);
+    box-shadow: 0 0 0 1px var(--tone);
+  }
+
+  &:has(input:focus-visible) {
+    outline: 2px solid var(--card-accent);
+    outline-offset: 2px;
+  }
+}
+
+.type-card__icon,
+.summary__icon {
+  display: grid;
+  width: 2.2rem;
+  height: 2.2rem;
+  flex: 0 0 auto;
+  place-items: center;
+  color: var(--tone);
+  background: var(--tone-soft);
+  border-radius: 0.65rem;
+
+  svg {
+    width: 1.15rem;
+    height: 1.15rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.7;
+  }
+}
+
+/* ---------- Detalhes ---------- */
+.when-field {
+  display: flex;
+  gap: 0.4rem;
+
+  input {
+    min-width: 0;
+    flex: 1;
+  }
+}
+
+.counter {
+  align-self: flex-end;
+}
+
+/* ---------- Rodapé ---------- */
+.summary {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.65rem;
+
+  > span:last-child {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+  }
+
+  strong {
+    overflow: hidden;
+    color: var(--card-text);
+    font-size: 0.86rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  small {
+    color: var(--card-muted);
+    font-size: 0.74rem;
+  }
+}
+
+.summary__icon {
+  --tone: #3574bd;
+  --tone-soft: #eaf2fc;
+
+  &--rose {
+    --tone: #c2475a;
+    --tone-soft: #fdecef;
+  }
+
+  &--amber {
+    --tone: #bd7b14;
+    --tone-soft: #fff4df;
+  }
+
+  &--teal {
+    --tone: #0e8979;
+    --tone-soft: #e7f5f1;
+  }
+}
+
+@media (max-width: 900px) {
+  .types {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .types {
+    gap: 0.5rem;
+  }
+
+  .type-card {
+    padding: 0.75rem;
+  }
+}

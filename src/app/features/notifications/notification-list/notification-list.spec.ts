@@ -72,7 +72,7 @@ describe('NotificationList', () => {
 
   it('o separador "Por ler" pede só as por ler', () => {
     const { el, fixture, service } = render();
-    [...el.querySelectorAll<HTMLButtonElement>('.tab')]
+    [...el.querySelectorAll<HTMLButtonElement>('.pill-tab')]
       .find((b) => b.textContent?.includes('Por ler'))!
       .click();
     fixture.detectChanges();

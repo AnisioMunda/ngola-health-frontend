@@ -1,0 +1,189 @@
+/* Lista de episódios: separadores de estado, filtros e tabela (estilos globais de cartão e tabela). */
+.filters-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.9rem 1.5rem;
+  margin-bottom: 1rem;
+}
+
+.filters-bar__fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.9rem 1.25rem;
+
+  .field {
+    min-width: 11rem;
+  }
+}
+
+.day-field {
+  display: flex;
+  gap: 0.4rem;
+
+  input {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .btn.active {
+    color: #087264;
+    background: #e7f5f1;
+    border-color: #9fd6c5;
+  }
+}
+
+/* ---------- Tabela ---------- */
+.episodes-table tbody tr.is-closed {
+  opacity: 0.6;
+}
+
+.when {
+  white-space: nowrap;
+
+  strong,
+  small {
+    display: block;
+  }
+
+  strong {
+    color: var(--card-text);
+    font-size: 0.95rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  small {
+    color: var(--card-subtle);
+    font-size: 0.72rem;
+  }
+}
+
+.reason-cell {
+  max-width: 20rem;
+}
+
+.type-badge {
+  --tone: #3574bd;
+  --tone-soft: #eaf2fc;
+
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-bottom: 0.2rem;
+  padding: 0.1rem 0.55rem 0.1rem 0.45rem;
+  color: var(--tone);
+  background: var(--tone-soft);
+  border-radius: 99px;
+  font-size: 0.72rem;
+  font-weight: 650;
+  white-space: nowrap;
+
+  svg {
+    width: 0.85rem;
+    height: 0.85rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.9;
+  }
+
+  &--rose {
+    --tone: #c2475a;
+    --tone-soft: #fdecef;
+  }
+
+  &--violet {
+    --tone: #7862bb;
+    --tone-soft: #f0edfb;
+  }
+
+  &--amber {
+    --tone: #bd7b14;
+    --tone-soft: #fff4df;
+  }
+
+  &--teal {
+    --tone: #0e8979;
+    --tone-soft: #e7f5f1;
+  }
+}
+
+.reason {
+  display: block;
+  overflow: hidden;
+  color: var(--card-muted);
+  font-size: 0.8rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.doctor {
+  color: #40545b;
+  white-space: nowrap;
+}
+
+.empty-state {
+  display: grid;
+  justify-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 2.5rem 1.5rem;
+  color: var(--card-muted);
+  text-align: center;
+
+  svg {
+    width: 2.8rem;
+    height: 2.8rem;
+    color: #a9c9c1;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 2;
+  }
+
+  p {
+    margin: 0.3rem 0 0;
+    color: var(--card-text);
+    font-weight: 600;
+  }
+
+  small {
+    margin-bottom: 0.5rem;
+    font-size: 0.78rem;
+  }
+}
+
+@media (max-width: 600px) {
+  .filters-bar,
+  .filters-bar__fields {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .filters-bar__fields .field {
+    min-width: 0;
+
+    select {
+      width: 100%;
+    }
+  }
+
+  .day-field input {
+    width: 100%;
+  }
+
+  .pill-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+
+    .pill-tab {
+      justify-content: center;
+      padding: 0.4rem 0.2rem;
+      font-size: 0.76rem;
+    }
+  }
+}

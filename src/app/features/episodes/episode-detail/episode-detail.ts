@@ -22,7 +22,18 @@ import {
 import { PrescriptionService } from '../../prescriptions/data/prescription.service';
 import { LAB_STATUS_LABELS, LabRequest } from '../../laboratory/data/lab.model';
 import { LabService } from '../../laboratory/data/lab.service';
-import { Doctor, Episode, STATUS_LABELS, TYPE_LABELS, Vitals } from '../data/episode.model';
+import { DoctorPicker } from '../../../shared/doctor-picker/doctor-picker';
+import { PickedCard } from '../../../shared/picked-card/picked-card';
+import { initialsOf } from '../../../shared/search-picker/search-picker';
+import { isVitalOutOfRange } from '../../triage/data/vital-ranges';
+import {
+  Doctor,
+  Episode,
+  STATUS_LABELS,
+  TYPE_LABELS,
+  TYPE_META,
+  Vitals,
+} from '../data/episode.model';
 import { EpisodeService } from '../data/episode.service';
 
 const range = (min: number, max: number) => [Validators.min(min), Validators.max(max)];
@@ -30,7 +41,7 @@ const range = (min: number, max: number) => [Validators.min(min), Validators.max
 /** Ecrã do episódio: as acções disponíveis dependem do estado e do perfil. */
 @Component({
   selector: 'app-episode-detail',
-  imports: [RouterLink, DatePipe, DecimalPipe, ReactiveFormsModule],
+  imports: [RouterLink, DatePipe, DecimalPipe, ReactiveFormsModule, DoctorPicker, PickedCard],
   templateUrl: './episode-detail.html',
   styleUrl: './episode-detail.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -46,6 +57,89 @@ export class EpisodeDetail implements OnInit {
 
   protected readonly typeLabels = TYPE_LABELS;
   protected readonly statusLabels = STATUS_LABELS;
+  protected readonly typeMeta = TYPE_META;
+  /** A escolher outro médico responsável (mostra a pesquisa). */
+  protected readonly pickingDoctor = signal(false);
+
+  /** Campos do formulário de sinais vitais (rótulo, unidade e passo). */
+  protected readonly vitalFields: {
+    key: keyof Vitals;
+    label: string;
+    unit: string;
+    step?: string;
+  }[] = [
+    { key: 'systolicBp', label: 'TA sistólica', unit: 'mmHg' },
+    { key: 'diastolicBp', label: 'TA diastólica', unit: 'mmHg' },
+    { key: 'heartRate', label: 'Frequência cardíaca', unit: 'bpm' },
+    { key: 'respiratoryRate', label: 'Frequência respiratória', unit: 'cpm' },
+    { key: 'temperature', label: 'Temperatura', unit: '°C', step: '0.1' },
+    { key: 'oxygenSaturation', label: 'Saturação O₂', unit: '%' },
+    { key: 'weightKg', label: 'Peso', unit: 'kg', step: '0.01' },
+    { key: 'heightCm', label: 'Altura', unit: 'cm', step: '0.1' },
+  ];
+
+  /** Sinais vitais registados em mosaico; assinala os fora do habitual. */
+  protected readonly vitalTiles = computed(() => {
+    const v = this.episode()?.vitals;
+    if (!v) return [];
+    const tiles: { label: string; value: string; unit: string; alert: boolean }[] = [];
+    if (v.systolicBp !== null || v.diastolicBp !== null) {
+      tiles.push({
+        label: 'Tensão arterial',
+        value: `${v.systolicBp ?? '—'}/${v.diastolicBp ?? '—'}`,
+        unit: 'mmHg',
+        alert:
+          isVitalOutOfRange('systolicBp', v.systolicBp) ||
+          isVitalOutOfRange('diastolicBp', v.diastolicBp),
+      });
+    }
+    for (const f of this.vitalFields.slice(2)) {
+      const value = v[f.key];
+      if (value === null || value === undefined) continue;
+      tiles.push({
+        label: f.label,
+        value: `${value}`,
+        unit: f.unit,
+        alert: isVitalOutOfRange(f.key, value),
+      });
+    }
+    return tiles;
+  });
+
+  /** Percurso do episódio: agendado → em curso → concluído (ou cancelado). */
+  protected readonly steps = computed(() => {
+    const e = this.episode();
+    if (!e) return [];
+    const steps = [
+      {
+        label: 'Agendado',
+        at: e.scheduledAt as string | null,
+        by: null as string | null,
+        done: true,
+      },
+      { label: 'Iniciado', at: e.startedAt, by: e.startedByName, done: !!e.startedAt },
+    ];
+    if (e.status === 'CANCELLED') {
+      steps.push({ label: 'Cancelado', at: e.cancelledAt, by: e.cancelledByName, done: true });
+    } else {
+      steps.push({
+        label: e.type === 'INPATIENT' ? 'Alta' : 'Concluído',
+        at: e.completedAt,
+        by: e.completedByName,
+        done: !!e.completedAt,
+      });
+    }
+    return steps;
+  });
+
+  protected initials(name: string | null): string {
+    return initialsOf(name ?? '?');
+  }
+
+  protected outOfRange(key: keyof Vitals): boolean {
+    const control = this.vitalsForm.get(key);
+    return !!control?.valid && isVitalOutOfRange(key, control.value as number | null);
+  }
   protected readonly episode = signal<Episode | null>(null);
   protected readonly doctors = signal<Doctor[]>([]);
   protected readonly loading = signal(true);
@@ -203,6 +297,7 @@ export class EpisodeDetail implements OnInit {
   }
 
   protected assignDoctor(doctorId: string): void {
+    this.pickingDoctor.set(false);
     this.run(this.episodes.assignDoctor(this.id(), doctorId || null));
   }
 

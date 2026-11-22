@@ -26,9 +26,9 @@
   <div class="card table-card">
     <!-- Separadores: todas / por ler -->
     <div class="table-card__header toolbar">
-      <div class="tabs" role="group" aria-label="Filtrar notificações">
+      <div class="pill-tabs" role="group" aria-label="Filtrar notificações">
         <button
-          class="tab"
+          class="pill-tab"
           type="button"
           [class.active]="!unreadOnly"
           [attr.aria-pressed]="!unreadOnly"
@@ -37,7 +37,7 @@
           Todas
         </button>
         <button
-          class="tab"
+          class="pill-tab"
           type="button"
           [class.active]="unreadOnly"
           [attr.aria-pressed]="unreadOnly"
@@ -45,7 +45,7 @@
         >
           Por ler
           @if (notifications.unread() > 0) {
-            <span class="tab__count">{{ notifications.unread() }}</span>
+            <span class="pill-tab__count">{{ notifications.unread() }}</span>
           }
         </button>
       </div>

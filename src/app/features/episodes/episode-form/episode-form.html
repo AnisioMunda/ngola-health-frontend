@@ -1,71 +1,172 @@
-<section class="page narrow">
+<section class="page episode-form">
+  <a class="btn btn-small btn-secondary back-btn" routerLink="/episodes">
+    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12 5-5 5 5 5" /></svg>
+    Episódios
+  </a>
+
   <header class="page-header">
     <div>
-      <a class="btn-link back" routerLink="/episodes">← Episódios</a>
-      <h1>Novo episódio</h1>
+      <h1>Novo episódio clínico</h1>
+      <p class="muted">
+        Abre o registo de uma consulta, urgência, cirurgia de ambulatório ou exame. A anamnese, os
+        sinais vitais e o diagnóstico registam-se depois, no próprio episódio.
+      </p>
     </div>
   </header>
 
-  <fieldset class="card">
-    <legend>Paciente</legend>
+  <!-- 1. Paciente -->
+  <section class="card form-card">
+    <header class="form-card__header">
+      <span class="form-card__icon form-card__icon--blue" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+          <circle cx="12" cy="8" r="4" />
+          <path d="M4 21c0-4 3.6-7 8-7s8 3 8 7" />
+        </svg>
+      </span>
+      <div>
+        <h2>Paciente *</h2>
+        <p>Pesquise pelo nome, processo, BI ou telefone.</p>
+      </div>
+    </header>
     @if (patient(); as p) {
-      <p class="chosen">
-        <strong>{{ p.fullName }}</strong> · processo <code>{{ p.recordNumber }}</code>
-        @if (!patientId()) {
-          <button class="btn-link" type="button" (click)="clearPatient()">Trocar</button>
-        }
-      </p>
+      <app-picked-card
+        [title]="p.fullName"
+        [subtitle]="p.detail"
+        [tone]="p.female ? 'rose' : 'blue'"
+        (change)="clearPatient()"
+      />
     } @else {
       <app-patient-picker (picked)="choose($event)" />
     }
-  </fieldset>
+  </section>
 
   <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
-    <fieldset class="card">
-      <legend>Episódio</legend>
+    <!-- 2. Tipo -->
+    <section class="card form-card">
+      <header class="form-card__header">
+        <span class="form-card__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <rect x="4" y="3" width="16" height="18" rx="2" />
+            <path d="M8 8h8M8 12h8M8 16h5" />
+          </svg>
+        </span>
+        <div>
+          <h2>Tipo de episódio *</h2>
+          <p>O internamento abre-se no módulo de Internamento.</p>
+        </div>
+      </header>
+      <div class="types" role="radiogroup" aria-label="Tipo de episódio">
+        @for (t of types; track t[0]) {
+          <label
+            class="type-card type-card--{{ typeMeta[t[0]].tone }}"
+            [class.selected]="form.controls.type.value === t[0]"
+          >
+            <input type="radio" formControlName="type" [value]="t[0]" [attr.aria-label]="t[1]" />
+            <span class="type-card__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path [attr.d]="typeMeta[t[0]].icon" /></svg>
+            </span>
+            <strong>{{ t[1] }}</strong>
+            <small>{{ typeMeta[t[0]].hint }}</small>
+          </label>
+        }
+      </div>
+    </section>
+
+    <!-- 3. Quando, quem e porquê -->
+    <section class="card form-card">
+      <header class="form-card__header">
+        <span class="form-card__icon form-card__icon--rose" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 7v5l3 2" />
+          </svg>
+        </span>
+        <div>
+          <h2>Detalhes</h2>
+          <p>Quando, com que médico e porquê.</p>
+        </div>
+      </header>
+
       <div class="grid">
         <label class="field">
-          <span>Tipo *</span>
-          <select formControlName="type">
-            @for (t of types; track t[0]) {
-              <option [value]="t[0]">{{ t[1] }}</option>
-            }
-          </select>
-        </label>
-        <label class="field">
           <span>Data e hora *</span>
-          <input formControlName="scheduledAt" type="datetime-local" />
+          <span class="when-field">
+            <input formControlName="scheduledAt" type="datetime-local" />
+            <button class="btn btn-small btn-secondary" type="button" (click)="setNow()">
+              Agora
+            </button>
+          </span>
+          @if (form.controls.scheduledAt.invalid && form.controls.scheduledAt.touched) {
+            <small class="field-error">Indique a data e a hora.</small>
+          }
         </label>
-        <label class="field">
-          <span>Médico responsável</span>
-          <select formControlName="doctorId">
-            <option value="">Por atribuir</option>
-            @for (d of doctors(); track d.id) {
-              <option [value]="d.id">
-                {{ d.fullName }}{{ d.specialty ? ' — ' + d.specialty : '' }}
-              </option>
-            }
-          </select>
-        </label>
+
+        <div class="field">
+          @if (selectedDoctor(); as d) {
+            <span>Médico responsável</span>
+            <app-picked-card
+              [title]="d.fullName"
+              [subtitle]="d.specialty ?? 'Medicina geral'"
+              tone="teal"
+              (change)="form.controls.doctorId.setValue('')"
+            />
+          } @else {
+            <app-doctor-picker
+              label="Médico responsável (opcional)"
+              [doctors]="doctors()"
+              (picked)="form.controls.doctorId.setValue($event.id)"
+            />
+            <small class="field-hint">Sem médico, o episódio fica "por atribuir".</small>
+          }
+        </div>
+
         <label class="field span-2">
           <span>Motivo / queixa principal *</span>
-          <input formControlName="reason" maxlength="500" />
+          <textarea
+            formControlName="reason"
+            maxlength="500"
+            rows="3"
+            placeholder="Ex.: consulta de seguimento de hipertensão; dor abdominal há 2 dias…"
+          ></textarea>
+          <span class="field-hint counter">{{ form.controls.reason.value.length }}/500</span>
           @if (form.controls.reason.invalid && form.controls.reason.touched) {
             <small class="field-error">Indique o motivo.</small>
           }
         </label>
       </div>
-    </fieldset>
+    </section>
 
     @if (error(); as message) {
       <div class="alert alert-error" role="alert">{{ message }}</div>
     }
 
-    <div class="form-actions">
-      <a class="btn btn-secondary" routerLink="/episodes">Cancelar</a>
-      <button class="btn btn-primary" type="submit" [disabled]="saving()">
-        {{ saving() ? 'A abrir…' : 'Abrir episódio' }}
-      </button>
-    </div>
+    <footer class="form-footer">
+      <div class="summary">
+        <span
+          class="summary__icon summary__icon--{{ typeMeta[form.controls.type.value].tone }}"
+          aria-hidden="true"
+        >
+          <svg viewBox="0 0 24 24"><path [attr.d]="typeMeta[form.controls.type.value].icon" /></svg>
+        </span>
+        <span>
+          <strong>{{ patient()?.fullName ?? 'Paciente por escolher' }}</strong>
+          <small
+            >{{ typeLabelOf(form.controls.type.value)
+            }}{{ selectedDoctor() ? ' · ' + selectedDoctor()!.fullName : '' }}</small
+          >
+        </span>
+      </div>
+      <div class="form-footer__actions">
+        <a class="btn btn-secondary" routerLink="/episodes">Cancelar</a>
+        <button class="btn btn-primary" type="submit" [disabled]="saving()">
+          @if (saving()) {
+            <span class="btn-spinner" aria-hidden="true"></span>
+            A abrir…
+          } @else {
+            Abrir episódio
+          }
+        </button>
+      </div>
+    </footer>
   </form>
 </section>

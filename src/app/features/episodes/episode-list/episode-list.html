@@ -1,40 +1,78 @@
-<section class="page">
+<section class="page episodes">
   <header class="page-header">
     <div>
-      <h1>Episódios</h1>
-      <p class="muted">Consultas, urgências e exames do hospital.</p>
+      <div class="title-row">
+        <h1>Episódios clínicos</h1>
+        @if (result(); as page) {
+          <span class="total-badge"
+            >{{ page.totalElements }}{{ page.totalCapped ? '+' : '' }} registo(s)</span
+          >
+        }
+      </div>
+      <p class="muted">Consultas, urgências, cirurgias de ambulatório e exames do hospital.</p>
     </div>
     @if (canSchedule()) {
-      <a class="btn btn-primary" routerLink="new">Novo episódio</a>
+      <a class="btn btn-primary" routerLink="new">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" /></svg>
+        Novo episódio
+      </a>
     }
   </header>
 
-  <form class="filters card" (ngSubmit)="applyFilters()">
-    <label class="field">
-      <span>Mostrar</span>
-      <select name="view" [(ngModel)]="view" (ngModelChange)="applyFilters()">
-        <option value="open">Abertos (agendados e em curso)</option>
-        <option value="COMPLETED">Concluídos</option>
-        <option value="CANCELLED">Cancelados</option>
-        <option value="all">Todos</option>
-      </select>
-    </label>
-    <label class="field">
-      <span>Dia</span>
-      <input type="date" name="day" [(ngModel)]="day" (ngModelChange)="applyFilters()" />
-    </label>
-    @if (isDoctor()) {
-      <label class="check-inline">
-        <input
-          type="checkbox"
-          name="mine"
-          [(ngModel)]="onlyMine"
-          (ngModelChange)="applyFilters()"
-        />
-        Só os meus
+  <!-- Filtros: estado em separadores; dia, tipo e "só os meus" -->
+  <div class="card filters-bar">
+    <div class="pill-tabs" role="group" aria-label="Estado">
+      @for (v of views; track v.value) {
+        <button
+          class="pill-tab"
+          type="button"
+          [class.active]="view === v.value"
+          [attr.aria-pressed]="view === v.value"
+          (click)="setView(v.value)"
+        >
+          {{ v.label }}
+        </button>
+      }
+    </div>
+
+    <div class="filters-bar__fields">
+      <label class="field">
+        <span>Dia</span>
+        <span class="day-field">
+          <input type="date" name="day" [ngModel]="day" (ngModelChange)="setDay($event)" />
+          <button
+            class="btn btn-small btn-secondary"
+            type="button"
+            [class.active]="day === today"
+            (click)="setDay(day === today ? '' : today)"
+          >
+            Hoje
+          </button>
+        </span>
       </label>
-    }
-  </form>
+      <label class="field">
+        <span>Tipo</span>
+        <select name="type" [(ngModel)]="type" (ngModelChange)="applyFilters()">
+          <option value="">Todos os tipos</option>
+          @for (t of typeOptions; track t[0]) {
+            <option [value]="t[0]">{{ t[1] }}</option>
+          }
+        </select>
+      </label>
+      @if (isDoctor()) {
+        <label class="switch">
+          <input
+            type="checkbox"
+            name="mine"
+            [(ngModel)]="onlyMine"
+            (ngModelChange)="applyFilters()"
+          />
+          <span class="switch__track" aria-hidden="true"></span>
+          Só os meus
+        </label>
+      }
+    </div>
+  </div>
 
   @if (error(); as message) {
     <div class="alert alert-error" role="alert">
@@ -45,13 +83,29 @@
 
   <div class="card table-card" [attr.aria-busy]="loading()">
     @if (loading() && !result()) {
-      <p class="empty" role="status">A carregar episódios…</p>
+      <p class="empty-state" role="status">A carregar episódios…</p>
     } @else if (result(); as page) {
       @if (page.content.length === 0) {
-        <p class="empty">Nenhum episódio encontrado.</p>
+        <div class="empty-state">
+          <svg viewBox="0 0 48 48" aria-hidden="true">
+            <rect x="8" y="6" width="32" height="36" rx="4" />
+            <path d="M16 16h16M16 24h16M16 32h8" />
+          </svg>
+          <p>Nenhum episódio encontrado.</p>
+          <small>Experimente outro estado, dia ou tipo.</small>
+          @if (canSchedule()) {
+            <a class="btn btn-primary" routerLink="new">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" /></svg>
+              Novo episódio
+            </a>
+          }
+        </div>
       } @else {
         <div class="table-scroll">
-          <table class="table">
+          <table class="table episodes-table">
+            <caption class="visually-hidden">
+              Episódios
+            </caption>
             <thead>
               <tr>
                 <th scope="col">Data e hora</th>
@@ -64,55 +118,63 @@
             </thead>
             <tbody>
               @for (e of page.content; track e.id) {
-                <tr>
-                  <td class="nowrap">{{ e.scheduledAt | date: 'dd/MM/yyyy HH:mm' }}</td>
-                  <td>
-                    <strong>{{ e.patientName }}</strong>
-                    <span class="subtext">Processo {{ e.patientRecordNumber }}</span>
+                <tr
+                  class="clickable"
+                  [class.is-closed]="e.status === 'CANCELLED'"
+                  (click)="openRow(e, $event)"
+                >
+                  <td class="when">
+                    <strong>{{ e.scheduledAt | date: 'HH:mm' }}</strong>
+                    <small>{{
+                      isToday(e.scheduledAt) ? 'Hoje' : (e.scheduledAt | date: 'dd/MM/yyyy')
+                    }}</small>
                   </td>
                   <td>
-                    {{ typeLabels[e.type] }}
-                    <span class="subtext">{{ e.reason }}</span>
+                    <span class="person">
+                      <span class="avatar" aria-hidden="true">{{ initials(e.patientName) }}</span>
+                      <span class="person__text">
+                        <a class="person__name" [routerLink]="e.id">{{ e.patientName ?? '—' }}</a>
+                        <span class="subtext">Processo {{ e.patientRecordNumber ?? '—' }}</span>
+                      </span>
+                    </span>
                   </td>
-                  <td>{{ e.doctorName ?? '—' }}</td>
+                  <td class="reason-cell">
+                    <span class="type-badge type-badge--{{ typeMeta[e.type].tone }}">
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path [attr.d]="typeMeta[e.type].icon" />
+                      </svg>
+                      {{ typeLabels[e.type] }}
+                    </span>
+                    <span class="reason" [title]="e.reason">{{ e.reason }}</span>
+                  </td>
+                  <td class="doctor">{{ e.doctorName ?? 'Por atribuir' }}</td>
                   <td>
                     <span class="badge" [class]="'status-' + e.status">{{
                       statusLabels[e.status]
                     }}</span>
                   </td>
                   <td class="actions">
-                    <a class="btn btn-small btn-secondary" [routerLink]="e.id">Abrir</a>
+                    <a
+                      class="btn btn-small btn-secondary"
+                      [routerLink]="e.id"
+                      [attr.aria-label]="'Abrir episódio de ' + e.patientName"
+                    >
+                      Abrir
+                      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 5 5 5-5 5" /></svg>
+                    </a>
                   </td>
                 </tr>
               }
             </tbody>
           </table>
         </div>
-        @if (page.totalPages > 1) {
-          <nav class="pagination" aria-label="Paginação">
-            <button
-              class="btn btn-small btn-secondary"
-              type="button"
-              [disabled]="page.page === 0 || loading()"
-              (click)="goToPage(page.page - 1)"
-            >
-              Anterior
-            </button>
-            <span
-              >Página {{ page.page + 1 }} de {{ page.totalPages
-              }}{{ page.totalCapped ? '+' : '' }}</span
-            >
-            <button
-              class="btn btn-small btn-secondary"
-              type="button"
-              [disabled]="page.page + 1 >= page.totalPages || loading()"
-              (click)="goToPage(page.page + 1)"
-            >
-              Seguinte
-            </button>
-          </nav>
-        }
-        <p class="muted total">{{ page | pageTotal }} episódio(s).</p>
+        <app-table-pager
+          [page]="page"
+          itemLabel="episódio(s)"
+          [loading]="loading()"
+          (pageChange)="goToPage($event)"
+          (pageSizeChange)="setPageSize($event)"
+        />
       }
     }
   </div>
