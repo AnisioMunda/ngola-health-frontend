@@ -98,7 +98,7 @@ function render(roles: Role[]) {
 describe('TriageBoard', () => {
   it('separa em espera e em atendimento e assinala atrasos', () => {
     const { el } = render(['NURSE']);
-    const waitingRows = el.querySelectorAll('.card:not(.in-progress) tbody tr');
+    const waitingRows = el.querySelectorAll('.queue-grid .ticket-card');
     expect(waitingRows.length).toBe(2);
     expect(waitingRows[0].classList).toContain('overdue');
     expect(waitingRows[0].textContent).toContain('Vermelho');
@@ -110,13 +110,13 @@ describe('TriageBoard', () => {
 
   it('a enfermagem chama; a recepção só marca saída', () => {
     const nurse = render(['NURSE']);
-    expect(nurse.el.querySelector('tbody .btn-primary')?.textContent).toContain('Chamar');
-    (nurse.el.querySelector('tbody .btn-primary') as HTMLButtonElement).click();
+    expect(nurse.el.querySelector('.ticket-card .btn-primary')?.textContent).toContain('Chamar');
+    (nurse.el.querySelector('.ticket-card .btn-primary') as HTMLButtonElement).click();
     expect(nurse.service.call).toHaveBeenCalledWith('a');
 
     TestBed.resetTestingModule();
     const reception = render(['RECEPTIONIST']);
-    const buttons = [...reception.el.querySelectorAll('tbody tr:first-child button')].map((b) =>
+    const buttons = [...reception.el.querySelectorAll('.ticket-card:first-child button')].map((b) =>
       b.textContent?.trim(),
     );
     expect(buttons).toEqual(['Saiu']);

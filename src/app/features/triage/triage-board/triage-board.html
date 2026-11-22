@@ -1,18 +1,29 @@
-<section class="page wide">
+<section class="page wide triage">
   <header class="page-header">
     <div>
       <h1>Triagem</h1>
-      <p class="muted">
-        Fila da urgência por prioridade (protocolo de Manchester).
+      <p class="muted live">
+        <span class="live__dot" aria-hidden="true"></span>
+        Fila da urgência por prioridade (Manchester) · actualiza a cada {{ refreshSeconds }} s
         @if (updatedAt(); as at) {
-          Actualizado às {{ at | date: 'HH:mm:ss' }}.
+          · última às {{ at | date: 'HH:mm:ss' }}
         }
       </p>
     </div>
     <div class="header-actions">
-      <button class="btn btn-secondary" type="button" (click)="load()">Actualizar</button>
+      <button class="btn btn-secondary" type="button" (click)="load()">
+        <svg viewBox="0 0 20 20" aria-hidden="true">
+          <path
+            d="M4 10a6 6 0 0 1 10.3-4.2L16 7.5M16 3.5v4h-4M16 10a6 6 0 0 1-10.3 4.2L4 12.5M4 16.5v-4h4"
+          />
+        </svg>
+        Actualizar
+      </button>
       @if (canTriage()) {
-        <a class="btn btn-primary" routerLink="new">Nova triagem</a>
+        <a class="btn btn-primary" routerLink="new">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" /></svg>
+          Nova triagem
+        </a>
       }
     </div>
   </header>
@@ -25,124 +36,199 @@
   }
 
   @if (stats(); as s) {
-    <div class="stats">
+    <!-- Indicadores (o mesmo cartão do dashboard) -->
+    <div class="kpis">
+      <app-stat-card label="Em espera" tone="blue" [value]="'' + s.waiting">
+        <svg icon viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 7v5l3 2" />
+        </svg>
+      </app-stat-card>
+      <app-stat-card label="Em atendimento" tone="teal" [value]="'' + s.inProgress">
+        <svg icon viewBox="0 0 24 24">
+          <circle cx="12" cy="8" r="4" />
+          <path d="M4 21c0-4 3.6-7 8-7s8 3 8 7" />
+        </svg>
+      </app-stat-card>
+      <app-stat-card
+        class="stat"
+        [class.alarm]="s.overdue > 0"
+        label="Fora do tempo-alvo"
+        [tone]="s.overdue > 0 ? 'rose' : 'teal'"
+        [value]="'' + s.overdue"
+        [meta]="[s.overdue > 0 ? 'chamar primeiro' : 'todos dentro do alvo']"
+      >
+        <svg icon viewBox="0 0 24 24">
+          <path d="M12 3 2.5 20h19L12 3Z" />
+          <path d="M12 10v4m0 3h.01" />
+        </svg>
+      </app-stat-card>
+      <app-stat-card
+        label="Espera média hoje"
+        tone="amber"
+        [value]="s.averageWaitMinutesToday !== null ? s.averageWaitMinutesToday + ' min' : '—'"
+      >
+        <svg icon viewBox="0 0 24 24">
+          <path d="M7 3h10M7 21h10M8 3v4l4 5-4 5v4M16 3v4l-4 5 4 5v4" />
+        </svg>
+      </app-stat-card>
+      <app-stat-card
+        label="Triados hoje"
+        tone="violet"
+        [value]="'' + s.triagedToday"
+        [meta]="[s.leftToday + ' saíram sem ser atendidos']"
+      >
+        <svg icon viewBox="0 0 24 24">
+          <rect x="5" y="3" width="14" height="18" rx="2" />
+          <path d="M9 8h6M9 12h6M9 16h3" />
+        </svg>
+      </app-stat-card>
+    </div>
+
+    <!-- Em espera por cor de Manchester (como no modelo) -->
+    <div class="card priority-bar" aria-label="Em espera por prioridade">
       @for (p of priorities; track p) {
-        <div class="stat prio-{{ p }}">
+        <div class="prio-count prio-count--{{ p }}" [class.has]="s.waitingByPriority[p] > 0">
+          <span class="prio-count__dot" aria-hidden="true"></span>
           <strong>{{ s.waitingByPriority[p] }}</strong>
-          <span>{{ priorityLabels[p] }}</span>
+          <span class="prio-count__text">
+            <span>{{ labelParts(p)[1] }}</span>
+            <small
+              >{{ labelParts(p)[0] }} · alvo
+              {{ targets[p] === 0 ? 'imediato' : targets[p] + ' min' }}</small
+            >
+          </span>
         </div>
       }
-      <div class="stat" [class.alarm]="s.overdue > 0">
-        <strong>{{ s.overdue }}</strong>
-        <span>Fora do tempo-alvo</span>
-      </div>
-      <div class="stat">
-        <strong>{{ s.averageWaitMinutesToday ?? '—' }}</strong>
-        <span>Espera média hoje (min)</span>
-      </div>
-      <div class="stat">
-        <strong>{{ s.triagedToday }}</strong>
-        <span>Triados hoje · {{ s.leftToday }} saíram</span>
-      </div>
     </div>
   }
 
-  <div class="card table-card" [attr.aria-busy]="loading()">
-    <h2 class="table-title">Em espera ({{ waiting().length }})</h2>
+  <!-- Fila em espera, em cartões -->
+  <section class="queue" [attr.aria-busy]="loading()">
+    <h2 class="section-title">
+      Em espera <span class="count">{{ waiting().length }}</span>
+    </h2>
     @if (loading() && queue().length === 0) {
-      <p class="empty" role="status">A carregar fila…</p>
+      <p class="card empty" role="status">A carregar fila…</p>
     } @else if (waiting().length === 0) {
-      <p class="empty">Ninguém em espera.</p>
+      <div class="card empty-state">
+        <svg viewBox="0 0 48 48" aria-hidden="true">
+          <circle cx="24" cy="24" r="18" />
+          <path d="m16.5 24.5 5 5 10-10" />
+        </svg>
+        <p>Ninguém em espera.</p>
+      </div>
     } @else {
-      <div class="table-scroll">
-        <table class="table">
-          <thead>
-            <tr>
-              <th scope="col">Senha</th>
-              <th scope="col">Prioridade</th>
-              <th scope="col">Doente</th>
-              <th scope="col">Queixa</th>
-              <th scope="col">Espera</th>
-              <th scope="col"><span class="visually-hidden">Acções</span></th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (t of waiting(); track t.id) {
-              <tr [class.overdue]="t.overdue">
-                <td>
-                  <strong class="ticket">{{ t.queueNumber }}</strong>
-                </td>
-                <td>
-                  <span class="prio prio-{{ t.priority }}">{{ priorityLabels[t.priority] }}</span>
-                </td>
-                <td>
-                  {{ t.displayName }}
-                  @if (!t.identified) {
-                    <span class="badge badge-warning">Provisório</span>
-                  }
-                </td>
-                <td>{{ t.chiefComplaint }}</td>
-                <td class="nowrap">
-                  {{ t.waitingMinutes }} min
-                  <span class="subtext"
-                    >alvo {{ t.targetMinutes }} min{{ t.overdue ? ' · ATRASADO' : '' }}</span
+      <div class="queue-grid">
+        @for (t of waiting(); track t.id) {
+          <article class="ticket-card ticket-card--{{ t.priority }}" [class.overdue]="t.overdue">
+            <header class="ticket-card__head">
+              <strong class="ticket">#{{ t.queueNumber }}</strong>
+              <span class="prio prio-{{ t.priority }}">{{ priorityLabels[t.priority] }}</span>
+              @if (t.overdue) {
+                <span class="late" title="Tempo-alvo excedido">
+                  <svg viewBox="0 0 20 20" aria-hidden="true">
+                    <path d="M10 3 2 17h16L10 3Z" />
+                    <path d="M10 8.5v3.5m0 2.5h.01" />
+                  </svg>
+                  Atrasado
+                </span>
+              }
+            </header>
+
+            <div class="ticket-card__patient">
+              <a [routerLink]="t.id">{{ t.displayName }}</a>
+              @if (!t.identified) {
+                <span class="badge badge-warning">Provisório</span>
+              }
+              <small>
+                @if (t.patientRecordNumber) {
+                  Processo {{ t.patientRecordNumber }}
+                }
+                @if (t.tempAge !== null) {
+                  {{ t.tempAge }} anos{{ genderShort(t) ? ' · ' + genderShort(t) : '' }}
+                }
+              </small>
+            </div>
+
+            <p class="ticket-card__complaint">{{ t.chiefComplaint }}</p>
+
+            @if (vitals(t).length > 0 || t.painScale !== null) {
+              <div class="vitals">
+                @for (v of vitals(t); track v.label) {
+                  <span class="vital"
+                    ><b>{{ v.label }}</b> {{ v.value }}</span
                   >
-                </td>
-                <td class="actions">
-                  <a class="btn btn-small btn-secondary" [routerLink]="t.id">Abrir</a>
-                  @if (canTriage()) {
-                    <button
-                      class="btn btn-small btn-primary"
-                      type="button"
-                      [disabled]="busyId() === t.id"
-                      (click)="call(t)"
-                    >
-                      Chamar
-                    </button>
-                  }
-                  @if (canMarkLeft()) {
-                    <button
-                      class="btn btn-small btn-secondary"
-                      type="button"
-                      [disabled]="busyId() === t.id"
-                      (click)="markLeft(t)"
-                    >
-                      Saiu
-                    </button>
-                  }
-                </td>
-              </tr>
+                }
+                @if (t.painScale !== null) {
+                  <span class="vital" [class.vital--pain]="t.painScale >= 7"
+                    ><b>Dor</b> {{ t.painScale }}/10</span
+                  >
+                }
+              </div>
             }
-          </tbody>
-        </table>
+
+            <div class="wait">
+              <span class="wait__text">
+                <strong>{{ t.waitingMinutes }} min</strong> à espera · alvo
+                {{ t.targetMinutes === 0 ? 'imediato' : t.targetMinutes + ' min' }}
+              </span>
+              <span class="wait__bar" aria-hidden="true">
+                <span [style.width.%]="waitPercent(t)"></span>
+              </span>
+            </div>
+
+            <footer class="ticket-card__actions">
+              @if (canTriage()) {
+                <button
+                  class="btn btn-small btn-primary"
+                  type="button"
+                  [disabled]="busyId() === t.id"
+                  (click)="call(t)"
+                >
+                  <svg viewBox="0 0 20 20" aria-hidden="true">
+                    <path d="M4 8v4h3l4 3V5L7 8H4Zm10-1a4 4 0 0 1 0 6" />
+                  </svg>
+                  Chamar
+                </button>
+              }
+              <a class="btn btn-small btn-secondary" [routerLink]="t.id">Abrir</a>
+              @if (canMarkLeft()) {
+                <button
+                  class="btn btn-small btn-secondary"
+                  type="button"
+                  [disabled]="busyId() === t.id"
+                  (click)="markLeft(t)"
+                >
+                  Saiu
+                </button>
+              }
+            </footer>
+          </article>
+        }
       </div>
     }
-  </div>
+  </section>
 
+  <!-- Em atendimento -->
   @if (inProgress().length > 0) {
-    <div class="card table-card in-progress">
-      <h2 class="table-title">Em atendimento ({{ inProgress().length }})</h2>
-      <div class="table-scroll">
-        <table class="table">
-          <tbody>
-            @for (t of inProgress(); track t.id) {
-              <tr>
-                <td>
-                  <strong class="ticket">{{ t.queueNumber }}</strong>
-                </td>
-                <td>
-                  <span class="prio prio-{{ t.priority }}">{{ priorityLabels[t.priority] }}</span>
-                </td>
-                <td>{{ t.displayName }}</td>
-                <td>Chamado às {{ t.calledAt | date: 'HH:mm' }} por {{ t.calledByName ?? '—' }}</td>
-                <td class="actions">
-                  <a class="btn btn-small btn-secondary" [routerLink]="t.id">Abrir</a>
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-    </div>
+    <section class="card in-progress">
+      <h2 class="section-title">Em atendimento ({{ inProgress().length }})</h2>
+      <ul class="attending">
+        @for (t of inProgress(); track t.id) {
+          <li class="attending__item attending__item--{{ t.priority }}">
+            <strong class="ticket ticket--small">#{{ t.queueNumber }}</strong>
+            <span class="prio prio-{{ t.priority }}">{{ labelParts(t.priority)[0] }}</span>
+            <span class="attending__text">
+              <strong>{{ t.displayName }}</strong>
+              <small
+                >Chamado às {{ t.calledAt | date: 'HH:mm' }} por {{ t.calledByName ?? '—' }}</small
+              >
+            </span>
+            <a class="btn btn-small btn-secondary" [routerLink]="t.id">Abrir</a>
+          </li>
+        }
+      </ul>
+    </section>
   }
 </section>
