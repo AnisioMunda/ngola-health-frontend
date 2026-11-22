@@ -2,10 +2,8 @@ import { chromium } from '@playwright/test';
 const API = 'http://localhost:8081/api', PW = 'E2e-Senha-Teste-2026', SP = process.argv[2];
 const tok = (await (await fetch(`${API}/auth/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ login: 'enfermeira.demo', password: PW }) })).json()).accessToken;
 const h = { 'Content-Type': 'application/json', Authorization: `Bearer ${tok}` };
-const mk = (b) => fetch(`${API}/triage`, { method: 'POST', headers: h, body: JSON.stringify({ patientId: null, notes: null, ...b }) }).then((r) => r.status);
-//console.log(await mk({ tempName: 'Homem desconhecido', tempAge: 45, tempGender: 'MALE', priority: 'ORANGE', chiefComplaint: 'Dor torácica com irradiação para o braço esquerdo', painScale: 8, vitals: { systolicBp: 165, diastolicBp: 98, heartRate: 112, oxygenSaturation: 93, temperature: 36.8 } }));
-//console.log(await mk({ tempName: 'Criança acompanhada', tempAge: 6, tempGender: 'FEMALE', priority: 'YELLOW', chiefComplaint: 'Febre alta há 2 dias e vómitos', painScale: 4, vitals: { heartRate: 128, temperature: 39.4, oxygenSaturation: 97 } }));
-//console.log(await mk({ tempName: 'Mulher idosa', tempAge: 72, tempGender: 'FEMALE', priority: 'GREEN', chiefComplaint: 'Entorse do tornozelo direito após queda', painScale: 5, vitals: null }));
+const t = await (await fetch(`${API}/triage`, { method: 'POST', headers: h, body: JSON.stringify({ patientId: null, notes: 'Chegou pelos próprios meios, acompanhado pela esposa.\nSem alergias conhecidas.', tempName: 'Homem 50 anos', tempAge: 50, tempGender: 'MALE', priority: 'YELLOW', chiefComplaint: 'Dor torácica opressiva há 1 hora, com sudorese', painScale: 8, vitals: { systolicBp: 168, diastolicBp: 96, heartRate: 114, respiratoryRate: 24, temperature: 36.9, oxygenSaturation: 92, weightKg: 82 } }) })).json();
+console.log((await fetch(`${API}/triage/${t.id}/priority`, { method: 'PATCH', headers: h, body: JSON.stringify({ priority: 'ORANGE', reason: 'ECG com alterações; dessaturação a 92%' }) })).status);
 const b = await chromium.launch({ channel: 'chromium' });
 for (const [w, hgt, name] of [[1440, 1000, 'wide'], [390, 844, 'phone']]) {
   const p = await b.newPage({ viewport: { width: w, height: hgt } });
@@ -14,7 +12,9 @@ for (const [w, hgt, name] of [[1440, 1000, 'wide'], [390, 844, 'phone']]) {
   await p.locator('input[autocomplete="current-password"]').fill(PW);
   await p.keyboard.press('Enter');
   await p.waitForURL((u) => !u.pathname.startsWith('/login'));
-  await p.goto('http://localhost:4300/triage'); await p.waitForSelector('.ticket-card'); await p.waitForTimeout(600);
-  await p.screenshot({ path: `${SP}/triage-${name}.png`, fullPage: true });
+  await p.goto(`http://localhost:4300/triage/${t.id}`); await p.waitForSelector('.hero');
+  if (name === 'wide') await p.getByRole('button', { name: 'Alterar prioridade' }).click();
+  await p.waitForTimeout(500);
+  await p.screenshot({ path: `${SP}/td-${name}.png`, fullPage: true });
 }
 await b.close();

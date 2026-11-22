@@ -1,54 +1,15 @@
-<section class="page narrow">
-  <a class="btn-link back" routerLink="/triage">← Triagem</a>
+<section class="page triage-detail">
+  <a class="btn btn-small btn-secondary back-btn" routerLink="/triage">
+    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12 5-5 5 5 5" /></svg>
+    Triagem
+  </a>
 
   @if (loading()) {
     <p class="card muted" role="status">A abrir triagem…</p>
   } @else if (record(); as t) {
-    <header class="page-header">
-      <div>
-        <h1>Senha {{ t.queueNumber }} · {{ t.displayName }}</h1>
-        <p class="muted">
-          @if (t.identified) {
-            <a [routerLink]="['/patients', t.patientId]">Ficha do paciente</a> · processo
-            <code>{{ t.patientRecordNumber }}</code>
-          } @else {
-            <span class="badge badge-warning">Provisório</span>
-            {{ t.tempAge !== null ? '~' + t.tempAge + ' anos' : '' }}
-            {{ t.tempGender ? genderLabels[t.tempGender] : '' }}
-          }
-        </p>
-        <span class="prio prio-{{ t.priority }}">{{ priorityLabels[t.priority] }}</span>
-        <span class="badge">{{ statusLabels[t.status] }}</span>
-        @if (t.overdue) {
-          <span class="badge badge-danger">Fora do tempo-alvo</span>
-        }
-      </div>
-      <div class="header-actions">
-        @if (canAudit()) {
-          <a
-            class="btn btn-link"
-            routerLink="/audit"
-            [queryParams]="{ entityType: 'TRIAGE', entityId: t.id }"
-            >Ver histórico</a
-          >
-        }
-        @if (canLeave()) {
-          <button class="btn btn-secondary" type="button" [disabled]="busy()" (click)="left()">
-            Saiu sem ser atendido
-          </button>
-        }
-        @if (canCall()) {
-          <button class="btn btn-primary" type="button" [disabled]="busy()" (click)="call()">
-            Chamar
-          </button>
-        }
-      </div>
-    </header>
-
     @if (error(); as message) {
       <div class="alert alert-error" role="alert">{{ message }}</div>
     }
-
     @if (t.episodeId) {
       <div class="alert alert-success" role="status">
         Encaminhado para episódio de urgência.
@@ -56,141 +17,319 @@
       </div>
     }
 
-    <div class="card">
-      <h2>Avaliação</h2>
-      <dl class="data">
-        <dt>Queixa principal</dt>
-        <dd>{{ t.chiefComplaint }}</dd>
-        <dt>Dor</dt>
-        <dd>{{ t.painScale !== null ? t.painScale + '/10' : '—' }}</dd>
-        @if (t.vitals; as v) {
-          <dt>Sinais vitais</dt>
-          <dd>
-            TA {{ v.systolicBp ?? '—' }}/{{ v.diastolicBp ?? '—' }} · FC {{ v.heartRate ?? '—' }} ·
-            FR {{ v.respiratoryRate ?? '—' }} · T {{ v.temperature ?? '—' }} °C · SpO₂
-            {{ v.oxygenSaturation ?? '—' }} %
-          </dd>
-        }
-        <dt>Notas</dt>
-        <dd class="pre">{{ t.notes ?? '—' }}</dd>
-        <dt>Triado</dt>
-        <dd>{{ t.triagedAt | date: 'dd/MM/yyyy HH:mm' }} por {{ t.triagedByName ?? '—' }}</dd>
-        <dt>Espera</dt>
-        <dd>{{ t.waitingMinutes }} min (alvo {{ t.targetMinutes }} min)</dd>
-        @if (t.calledAt) {
-          <dt>Chamado</dt>
-          <dd>{{ t.calledAt | date: 'HH:mm' }} por {{ t.calledByName ?? '—' }}</dd>
-        }
-        @if (t.closedAt) {
-          <dt>Fechado</dt>
-          <dd>{{ t.closedAt | date: 'dd/MM/yyyy HH:mm' }} por {{ t.closedByName ?? '—' }}</dd>
-        }
-      </dl>
-    </div>
+    <!-- Cabeçalho: senha, doente, prioridade e acções (faixa com a cor de Manchester). -->
+    <article class="card hero hero--{{ t.priority }}" [class.hero--overdue]="t.overdue">
+      <div class="hero__top">
+        <div class="hero__ticket" aria-label="Senha {{ t.queueNumber }}">
+          <small>Senha</small>
+          <strong>#{{ t.queueNumber }}</strong>
+        </div>
 
-    @if (canRetriage() || t.priorityChanges.length > 0) {
-      <div class="card">
-        <div class="section-head">
-          <h2>Re-triagem</h2>
-          @if (canRetriage() && !retriaging()) {
-            <button
-              class="btn btn-small btn-secondary"
-              type="button"
-              (click)="retriaging.set(true)"
+        <div class="hero__identity">
+          <h1>{{ t.displayName }}</h1>
+          <div class="tags">
+            <span class="prio prio-{{ t.priority }}">{{ priorityLabels[t.priority] }}</span>
+            <span class="tag tag--status tag--{{ t.status }}">{{ statusLabels[t.status] }}</span>
+            @if (t.overdue) {
+              <span class="tag tag--danger">
+                <svg viewBox="0 0 20 20" aria-hidden="true">
+                  <path d="M10 3 2 17h16L10 3Z" />
+                  <path d="M10 8.5v3.5m0 2.5h.01" />
+                </svg>
+                Fora do tempo-alvo
+              </span>
+            }
+            @if (t.identified) {
+              <a class="tag tag--link" [routerLink]="['/patients', t.patientId]">
+                Processo <code>{{ t.patientRecordNumber }}</code>
+              </a>
+            } @else {
+              <span class="badge badge-warning">Provisório</span>
+              @if (t.tempAge !== null) {
+                <span class="tag">~{{ t.tempAge }} anos</span>
+              }
+              @if (t.tempGender) {
+                <span class="tag">{{ genderLabels[t.tempGender] }}</span>
+              }
+            }
+          </div>
+        </div>
+
+        <div class="header-actions">
+          @if (canAudit()) {
+            <a
+              class="btn btn-secondary"
+              routerLink="/audit"
+              [queryParams]="{ entityType: 'TRIAGE', entityId: t.id }"
             >
-              Alterar prioridade
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <circle cx="10" cy="10" r="7" />
+                <path d="M10 6v4l2.5 1.5" />
+              </svg>
+              Ver histórico
+            </a>
+          }
+          @if (canLeave()) {
+            <button class="btn btn-secondary" type="button" [disabled]="busy()" (click)="left()">
+              Saiu sem ser atendido
+            </button>
+          }
+          @if (canCall()) {
+            <button class="btn btn-primary" type="button" [disabled]="busy()" (click)="call()">
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <path d="M4 8v4h3l4 3V5L7 8H4Zm10-1a4 4 0 0 1 0 6" />
+              </svg>
+              Chamar
             </button>
           }
         </div>
-        @if (retriaging()) {
-          <div class="grid">
-            <label class="field">
-              <span>Nova prioridade</span>
-              <select [(ngModel)]="newPriority" name="newPriority">
-                <option value="" disabled>Seleccione…</option>
-                @for (p of priorities; track p) {
-                  @if (p !== t.priority) {
-                    <option [value]="p">{{ priorityLabels[p] }}</option>
-                  }
+      </div>
+
+      <dl class="facts">
+        <div class="fact">
+          <dt>À espera</dt>
+          <dd [class.danger]="t.overdue">{{ t.waitingMinutes }} min</dd>
+        </div>
+        <div class="fact">
+          <dt>Tempo-alvo</dt>
+          <dd>{{ t.targetMinutes === 0 ? 'Imediato' : t.targetMinutes + ' min' }}</dd>
+        </div>
+        <div class="fact">
+          <dt>Triado</dt>
+          <dd>{{ t.triagedAt | date: 'dd/MM HH:mm' }}</dd>
+        </div>
+        <div class="fact">
+          <dt>Por</dt>
+          <dd>{{ t.triagedByName ?? '—' }}</dd>
+        </div>
+      </dl>
+    </article>
+
+    <div class="layout">
+      <div class="layout__main">
+        <!-- Avaliação clínica -->
+        <section class="card panel">
+          <header class="panel__header">
+            <div>
+              <h2>Avaliação</h2>
+              <p>Queixa, dor e sinais vitais registados na triagem.</p>
+            </div>
+          </header>
+
+          <div class="complaint">
+            <small>Queixa principal</small>
+            <p>{{ t.chiefComplaint }}</p>
+          </div>
+
+          <div class="pain">
+            <div class="pain__head">
+              <small>Dor</small>
+              <strong>{{ t.painScale !== null ? t.painScale + '/10' : 'Não avaliada' }}</strong>
+            </div>
+            @if (t.painScale !== null) {
+              <div class="pain__scale" aria-hidden="true">
+                @for (n of painLevels; track n) {
+                  <span
+                    class="pain__step"
+                    [class.on]="n <= t.painScale"
+                    [class.mid]="n >= 4"
+                    [class.high]="n >= 7"
+                  ></span>
                 }
-              </select>
-            </label>
-            <label class="field span-2">
-              <span>Motivo *</span>
-              <input [(ngModel)]="reason" name="reason" maxlength="500" />
-            </label>
+              </div>
+            }
           </div>
-          <div class="form-actions">
-            <button class="btn btn-secondary" type="button" (click)="retriaging.set(false)">
-              Cancelar
-            </button>
-            <button
-              class="btn btn-primary"
-              type="button"
-              [disabled]="busy()"
-              (click)="saveRetriage()"
-            >
-              Guardar
-            </button>
-          </div>
+
+          <h3 class="sub">Sinais vitais</h3>
+          @if (vitalTiles().length > 0) {
+            <div class="vitals">
+              @for (v of vitalTiles(); track v.label) {
+                <div class="vital" [class.vital--alert]="v.alert">
+                  <small>{{ v.label }}</small>
+                  <strong
+                    >{{ v.value }} <span>{{ v.unit }}</span></strong
+                  >
+                  @if (v.alert) {
+                    <em>Fora do habitual</em>
+                  }
+                </div>
+              }
+            </div>
+          } @else {
+            <p class="muted none">Sem sinais vitais registados.</p>
+          }
+
+          <h3 class="sub">Notas</h3>
+          <p class="pre notes">{{ t.notes ?? 'Sem notas.' }}</p>
+        </section>
+
+        <!-- Identificar o doente provisório -->
+        @if (canIdentify()) {
+          <section class="card panel panel--warning">
+            <header class="panel__header">
+              <div>
+                <h2>Identificar doente</h2>
+                <p>Associe esta triagem ao paciente registado (registe-o primeiro, se for novo).</p>
+              </div>
+            </header>
+            <app-patient-picker (picked)="identify($event)" />
+          </section>
         }
-        @if (t.priorityChanges.length > 0) {
-          <ul class="history">
-            @for (c of t.priorityChanges; track c.changedAt) {
-              <li>
-                {{ c.changedAt | date: 'HH:mm' }} · {{ priorityLabels[c.from] }} →
-                {{ priorityLabels[c.to] }}
-                <span class="subtext">{{ c.reason }} — {{ c.changedByName ?? '—' }}</span>
+
+        <!-- Encaminhamento -->
+        @if (canClose()) {
+          <section class="card panel">
+            <header class="panel__header">
+              <div>
+                <h2>Encaminhamento</h2>
+                <p>Abra o episódio de urgência ou conclua a triagem sem episódio.</p>
+              </div>
+            </header>
+            @if (t.identified) {
+              <div class="field">
+                @if (selectedDoctor(); as d) {
+                  <span>Médico responsável</span>
+                  <app-picked-card
+                    [title]="d.fullName"
+                    [subtitle]="d.specialty ?? 'Medicina geral'"
+                    tone="teal"
+                    (change)="doctorId = ''"
+                  />
+                } @else {
+                  <app-doctor-picker
+                    label="Médico responsável (opcional)"
+                    [doctors]="doctors()"
+                    (picked)="doctorId = $event.id"
+                  />
+                }
+              </div>
+            } @else {
+              <p class="callout callout--warning">
+                Identifique o doente para poder abrir o episódio.
+              </p>
+            }
+            <div class="form-actions">
+              <button
+                class="btn btn-secondary"
+                type="button"
+                [disabled]="busy()"
+                (click)="complete()"
+              >
+                Concluir sem episódio
+              </button>
+              <button
+                class="btn btn-primary"
+                type="button"
+                [disabled]="busy() || !t.identified"
+                (click)="openEpisode()"
+              >
+                Abrir episódio de urgência
+              </button>
+            </div>
+          </section>
+        }
+      </div>
+
+      <aside class="layout__side">
+        <!-- Linha do tempo -->
+        <section class="card panel">
+          <header class="panel__header"><h2>Percurso</h2></header>
+          <ol class="timeline">
+            @for (s of steps(); track s.label) {
+              <li [class.done]="s.done">
+                <span class="timeline__dot" aria-hidden="true"></span>
+                <div>
+                  <strong>{{ s.label }}</strong>
+                  @if (s.at) {
+                    <small>{{ s.at | date: 'dd/MM HH:mm' }} · {{ s.by ?? '—' }}</small>
+                  } @else {
+                    <small>Pendente</small>
+                  }
+                </div>
               </li>
             }
-          </ul>
-        }
-      </div>
-    }
+          </ol>
+        </section>
 
-    @if (canIdentify()) {
-      <div class="card">
-        <h2>Identificar doente</h2>
-        <p class="muted">
-          Associe esta triagem ao paciente registado (registe-o primeiro, se for novo).
-        </p>
-        <app-patient-picker (picked)="identify($event)" />
-      </div>
-    }
+        <!-- Re-triagem -->
+        @if (canRetriage() || t.priorityChanges.length > 0) {
+          <section class="card panel">
+            <header class="panel__header">
+              <h2>Re-triagem</h2>
+              @if (canRetriage() && !retriaging()) {
+                <button
+                  class="btn btn-small btn-secondary"
+                  type="button"
+                  (click)="retriaging.set(true)"
+                >
+                  Alterar prioridade
+                </button>
+              }
+            </header>
 
-    @if (canClose()) {
-      <div class="card">
-        <h2>Encaminhamento</h2>
-        @if (t.identified) {
-          <div class="grid">
-            <label class="field">
-              <span>Médico responsável</span>
-              <select [(ngModel)]="doctorId" name="doctorId">
-                <option value="">Por atribuir</option>
-                @for (d of doctors(); track d.id) {
-                  <option [value]="d.id">{{ d.fullName }}</option>
+            @if (retriaging()) {
+              <div class="retriage">
+                <fieldset class="prio-pick">
+                  <legend>Nova prioridade</legend>
+                  @for (p of priorities; track p) {
+                    @if (p !== t.priority) {
+                      <label class="prio-option prio-option--{{ p }}">
+                        <input
+                          type="radio"
+                          name="newPriority"
+                          [value]="p"
+                          [(ngModel)]="newPriority"
+                        />
+                        <span class="prio-option__dot" aria-hidden="true"></span>
+                        <span>
+                          <strong>{{ labelParts(p)[1] }}</strong>
+                          <small>{{ labelParts(p)[0] }}</small>
+                        </span>
+                      </label>
+                    }
+                  }
+                </fieldset>
+                <label class="field">
+                  <span>Motivo *</span>
+                  <input [(ngModel)]="reason" name="reason" maxlength="500" />
+                </label>
+                <div class="form-actions">
+                  <button class="btn btn-secondary" type="button" (click)="retriaging.set(false)">
+                    Cancelar
+                  </button>
+                  <button
+                    class="btn btn-primary"
+                    type="button"
+                    [disabled]="busy()"
+                    (click)="saveRetriage()"
+                  >
+                    Guardar
+                  </button>
+                </div>
+              </div>
+            }
+
+            @if (t.priorityChanges.length > 0) {
+              <ul class="history">
+                @for (c of t.priorityChanges; track c.changedAt) {
+                  <li>
+                    <div class="history__change">
+                      <span class="prio prio-{{ c.from }}">{{ labelParts(c.from)[0] }}</span>
+                      <span aria-hidden="true">→</span>
+                      <span class="prio prio-{{ c.to }}">{{ labelParts(c.to)[0] }}</span>
+                      <small>{{ c.changedAt | date: 'HH:mm' }}</small>
+                    </div>
+                    <span class="subtext">{{ c.reason }} — {{ c.changedByName ?? '—' }}</span>
+                  </li>
                 }
-              </select>
-            </label>
-          </div>
-        } @else {
-          <p class="muted">Identifique o doente para poder abrir o episódio.</p>
+              </ul>
+            } @else if (!retriaging()) {
+              <p class="muted none">Sem alterações de prioridade.</p>
+            }
+          </section>
         }
-        <div class="form-actions">
-          <button class="btn btn-secondary" type="button" [disabled]="busy()" (click)="complete()">
-            Concluir sem episódio
-          </button>
-          <button
-            class="btn btn-primary"
-            type="button"
-            [disabled]="busy() || !t.identified"
-            (click)="openEpisode()"
-          >
-            Abrir episódio de urgência
-          </button>
-        </div>
-      </div>
-    }
+      </aside>
+    </div>
   } @else {
     <div class="alert alert-error" role="alert">{{ error() }}</div>
   }
